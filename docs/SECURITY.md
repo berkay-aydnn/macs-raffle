@@ -22,9 +22,10 @@
 
 ## Sınırlar
 
-QR kaydı kimlik doğrulamaz: kodun fotoğrafını alan biri salon dışından kaydolabilir, çerezini silen biri başka bir
-numarayla yeniden kaydolabilir, yazılan numaranın gerçekliği denetlenmez. Önlem: kodu etkinlik başlayınca açmak, giriş
-bitince kapatmak, sızdıysa yenilemek ve kilitlemeden önce listeye bakmak; kazanandan öğrenci kartı istemek.
+QR kaydı kimlik doğrulamaz ve yalnız ad sorar: kodun fotoğrafını alan biri salon dışından kaydolabilir, ikinci bir telefon
+kullanan ya da çerezini silen biri yeniden kaydolabilir. Aynı ad iki kez gelirse kilitlemeden önce organizatöre sorulur;
+başka bir adla gelen ikinci kayıt fark edilmez. Önlem: kodu etkinlik başlayınca açmak, giriş bitince kapatmak, sızdıysa
+yenilemek ve kilitlemeden önce listeye bakmak; kazananın adını kimliğinden doğrulamak.
 
 Aynı IP'den biri, kimliği henüz bilinmeyenlerin ortak sınırını doldurabilir ve bunu yineleyebilir: QR kaydı her seferinde
 bir dakikaya, yeni giriş 15 dakikaya kadar durur. Önlem: organizatör etkinlikten önce giriş yapsın; giriş engellenirse

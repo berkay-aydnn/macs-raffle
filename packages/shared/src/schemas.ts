@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LIMITS, STUDENT_NO, cleanNumber } from './index.ts';
+import { LIMITS } from './index.ts';
 
 const name = z.string().trim().min(1, 'Bu alan boş bırakılamaz.').max(LIMITS.nameLength);
 const revision = z.number().int().nonnegative();
@@ -31,12 +31,6 @@ export const joinSchema = z.object({
     /^\s*\p{L}[\p{L}\p{M}.'’-]*(?:\s+\p{L}[\p{L}\p{M}.'’-]*)+\s*$/u,
     'Adınızı ve soyadınızı yazın.',
   ),
-  /** Null for guests who are not students. */
-  studentNo: z
-    .string()
-    .transform(cleanNumber)
-    .pipe(z.string().regex(STUDENT_NO, 'Öğrenci numaranızı rakamlarla yazın.'))
-    .nullable(),
 });
 export const registrationSchema = z.object({
   open: z.boolean(),

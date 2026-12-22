@@ -11,7 +11,7 @@ kodunu okutup kaydolanlar arasından rastgele kazanan seçen web uygulaması.
 
 ## Özellikler
 
-- QR ile kayıt: girişteki kodu okutan herkes adını yazar ve listeye girer; telefon ve öğrenci numarası başına tek kayıt
+- QR ile kayıt: girişteki kodu okutan herkes adını yazar ve listeye girer; telefon başına tek kayıt
 - Telefonu olmayanlar için elle ekleme: tek tek, metin yapıştırma, CSV (Türkçe Excel çıktısı dahil)
 - Birden çok ödül ya da ödülsüz isim seçimi
 - Çekilişten önce kilitlenen liste; bir kişi etkinlikte en fazla bir kez kazanır

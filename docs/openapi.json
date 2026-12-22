@@ -1085,12 +1085,9 @@
                     "minLength": 1,
                     "maxLength": 120,
                     "pattern": "^\\s*\\p{L}[\\p{L}\\p{M}.'’-]*(?:\\s+\\p{L}[\\p{L}\\p{M}.'’-]*)+\\s*$"
-                  },
-                  "studentNo": {
-                    "type": ["string", "null"]
                   }
                 },
-                "required": ["name", "studentNo"]
+                "required": ["name"]
               }
             }
           }

@@ -11,8 +11,6 @@ const state = ref<JoinState | null>(null);
 const loadError = ref('');
 const unknown = ref(false);
 const name = ref('');
-const studentNo = ref('');
-const guest = ref(false);
 const saving = ref(false);
 const error = ref('');
 const fields = ref<Record<string, string>>({});
@@ -37,7 +35,7 @@ async function join(): Promise<void> {
   try {
     state.value = await api<JoinState>(path, {
       method: 'POST',
-      body: { name: name.value, studentNo: guest.value ? null : studentNo.value },
+      body: { name: name.value },
     });
     await nextTick();
     heading.value?.focus();
@@ -113,7 +111,7 @@ onMounted(load);
               name="name"
               autocomplete="name"
               autocapitalize="words"
-              enterkeyhint="next"
+              enterkeyhint="send"
               :maxlength="LIMITS.nameLength"
               :aria-invalid="Boolean(fields.name)"
               :aria-describedby="fields.name ? 'join-name-error' : undefined"
@@ -122,33 +120,13 @@ onMounted(load);
               fields.name
             }}</span>
           </div>
-          <div v-if="!guest" class="field">
-            <label for="join-no">Öğrenci numarası</label>
-            <input
-              id="join-no"
-              v-model="studentNo"
-              class="input"
-              name="student-no"
-              inputmode="numeric"
-              autocomplete="off"
-              enterkeyhint="send"
-              maxlength="20"
-              :aria-invalid="Boolean(fields.studentNo)"
-              :aria-describedby="fields.studentNo ? 'join-no-error' : undefined"
-            />
-            <span v-if="fields.studentNo" id="join-no-error" class="field-error">{{
-              fields.studentNo
-            }}</span>
-          </div>
-          <label class="guest"><input v-model="guest" type="checkbox" /> Öğrenci değilim</label>
           <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
           <button class="btn btn-primary submit" type="submit" :disabled="saving">
             {{ saving ? 'Kaydediliyor…' : 'Çekilişe katıl' }}
           </button>
           <p class="privacy">
-            Adınız ve numaranız yalnız bu çekiliş için ESOGÜ Matematik ve Bilgisayar Bilimleri
-            Topluluğu (MACS) tarafından kullanılır. Kazanırsanız adınız salondaki ekranda
-            gösterilir.
+            Adınız yalnız bu çekiliş için ESOGÜ Matematik ve Bilgisayar Bilimleri Topluluğu (MACS)
+            tarafından kullanılır. Kazanırsanız adınız salondaki ekranda gösterilir.
           </p>
         </form>
       </template>
@@ -170,18 +148,6 @@ onMounted(load);
 }
 .join-form :focus-visible {
   outline-color: var(--accent-ink);
-}
-.guest {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  min-height: var(--tap);
-}
-.guest input {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: 0;
-  accent-color: var(--navy-900);
 }
 .submit {
   min-height: 56px;

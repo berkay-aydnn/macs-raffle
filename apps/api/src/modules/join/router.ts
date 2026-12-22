@@ -86,27 +86,18 @@ export function joinRouter(context: Context): Router {
           'VALIDATION',
           'Telefonunuz kaydı doğrulayamadı. Tekrar deneyin; olmazsa sayfayı Chrome veya Safari ile açın ya da görevliye söyleyin.',
         );
-      const scope = eq(participants.eventId, event.id);
-      const [row] = await tx.select({ total: count() }).from(participants).where(scope);
+      const [row] = await tx
+        .select({ total: count() })
+        .from(participants)
+        .where(eq(participants.eventId, event.id));
       if (row!.total >= LIMITS.participantsPerEvent)
         throw new AppError('CONFLICT', 'Katılımcı sınırına ulaşıldı.');
-      if (input.studentNo) {
-        const [taken] = await tx
-          .select({ id: participants.id })
-          .from(participants)
-          .where(and(scope, eq(participants.externalId, input.studentNo)));
-        if (taken)
-          throw new AppError('CONFLICT', 'Bu numarayla zaten kayıt var.', {
-            studentNo: 'Bu numarayla zaten kayıt var. Kaydı siz yapmadıysanız görevliye söyleyin.',
-          });
-      }
       const normalizedName = normalizeName(name);
       await reopenNames(tx, event.id, [normalizedName]);
       await tx.insert(participants).values({
         eventId: event.id,
         displayName: name,
         normalizedName,
-        externalId: input.studentNo,
         deviceHash: device,
       });
       await updateEvent(tx, event.id);

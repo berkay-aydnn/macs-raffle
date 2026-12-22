@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- People who scan the QR code type only their name: the student number and the "Öğrenci değilim" box are gone. Numbers given
+  before stay in the list, and the same name from a second phone is still shown to the organizer before locking
 - One request without a login, such as `POST /`, no longer ends the server process
 - Someone flooding the site from the hall's shared address can no longer block the organizer or the projector: signed-in
   users and valid projector links have request limits of their own

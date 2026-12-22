@@ -109,8 +109,9 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   const phone = await phoneContext.newPage();
   await phone.goto(`/katil/${joinCode}`);
   await review(phone, 'join-form');
+  // Only the name is asked for.
+  await expect(phone.locator('form input')).toHaveCount(1);
   await phone.getByLabel('Ad soyad').fill('Zeynep');
-  await phone.getByLabel('Öğrenci numarası').fill('152120191001');
   await phone.getByRole('button', { name: 'Çekilişe katıl' }).click();
   await expect(phone.getByText('Adınızı ve soyadınızı yazın.')).toBeVisible();
   await phone.getByLabel('Ad soyad').fill('Zeynep Aksoy');
@@ -144,7 +145,6 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   await phoneContext.clearCookies();
   await phone.reload();
   await phone.getByLabel('Ad soyad').fill('Geç Kalan');
-  await phone.getByLabel('Öğrenci numarası').fill('152120191999');
   await page.getByRole('button', { name: 'Kaydı kapat' }).click();
   await expect(page.getByRole('heading', { name: 'QR kaydı kapalı' })).toBeVisible();
   await phone.getByRole('button', { name: 'Çekilişe katıl' }).click();

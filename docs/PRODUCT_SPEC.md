@@ -5,7 +5,7 @@ MACS etkinliklerinde, girişteki QR koduyla kaydolan katılımcılar arasından 
 ## Kapsam
 
 - Organizatör girişi; admin tüm etkinlikleri, organizatör kendi etkinliklerini görür
-- QR ile kayıt: ad soyad ve öğrenci numarası (öğrenci olmayanlar numarasız)
+- QR ile kayıt: yalnız ad soyad
 - Telefonu olmayanlar için elle ekleme: tek tek, metin yapıştırma, CSV
 - Bir etkinlikte birden çok ödül ya da ödülsüz isim seçimi
 - Liste kilitleme, çekiliş, sunum ekranı, sonuçlar, CSV ve yazdırma, işlem kaydı
@@ -29,7 +29,7 @@ yönetim ekranı (hesaplar komut satırından açılır).
 | F8  | Sunum ekranı kazananı açıklanmadan alamaz       | API testi                                                         |
 | F9  | Kazanan sayısı katılımcı sayısını aşamaz        | Kilitleme reddedilir                                              |
 | F10 | QR'ı okutup formu gönderen herkes listeye girer | 200 eşzamanlı kayıtta kayıp ve tekrar yok                         |
-| F11 | Bir telefon ve bir numara bir kez kaydolur      | Tekrar gönderim aynı kaydı döndürür, kullanılan numara reddedilir |
+| F11 | Bir telefon bir kez kaydolur                    | Tekrar gönderim aynı kaydı döndürür                               |
 | F12 | Kayıt açıkken liste kilitlenemez                | Kilitleme reddedilir                                              |
 
 ## İşlevsel olmayan gereksinimler

@@ -7,7 +7,7 @@
 Organizatör (`/admin`): Giriş → Yeni çekiliş (yalnız ad) → QR kodunu göster → Ödüller → Kaydı kapat → Son kontrol ve
 kilit → Çekiliş → Kazananlar ekranı → Sonuçlar
 
-Katılımcı (`/katil/<kod>`): QR'ı okut → ad soyad ve öğrenci numarası → "Çekilişe katıldınız"
+Katılımcı (`/katil/<kod>`): QR'ı okut → ad soyad → "Çekilişe katıldınız"
 
 `/` yalnız QR'ı okutmayı söyler. QR sayfası (`/admin/etkinlik/<id>/qr`) girişte tablette açık durur ya da yazdırılır;
 kayıtlı kişi sayısını canlı gösterir.
@@ -19,7 +19,7 @@ Hazırlık tek sayfada üç adımdır (`?adim=`). Her değişiklik anında kayde
 | Durum                             | Davranış                                                           |
 | --------------------------------- | ------------------------------------------------------------------ |
 | Aynı telefon yeniden okuttu       | Yeni kayıt açılmaz, mevcut kayıt gösterilir                        |
-| Numara zaten kayıtlı              | Reddedilir, görevliye yönlendirilir; organizatöre sahibi yazılır   |
+| Elle eklenen numara zaten kayıtlı | Reddedilir, kime ait olduğu yazılır                                |
 | Kayıt bitti ya da kod yenilendi   | Nedeni yazılır, güncel kodu okutması istenir                       |
 | Kayıt şimdilik kapalı             | Açılınca aynı sayfadan katılabileceği yazılır                      |
 | Kayıt açıkken kilitleme           | Reddedilir, "QR kaydını kapatın" denir                             |

@@ -6,7 +6,7 @@
 | ----------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | Katılımcılar QR ile kendileri kaydolur    | Topluluk başkanının isteği; girişte kimse tek tek yazılmaz                              | Organizatörün liste yüklemesi (elle ekleme olarak kaldı) |
 | Ana sayfa yok, yönetim `/admin` altında   | Topluluk başkanının isteği                                                              | Tanıtım sayfası                                          |
-| Ad ve öğrenci numarası istenir            | Aynı adlılar ayrılır, ikinci kayıt zorlaşır, kazanan kimlikle doğrulanır                | Yalnız ad; SMS ya da e-posta doğrulaması (kuyruk yapar)  |
+| QR kaydında yalnız ad istenir             | Topluluğun isteği; aynı ad iki kez gelirse kilitlemeden önce organizatöre sorulur       | Öğrenci numarası (1.4), SMS ya da e-posta doğrulaması    |
 | Telefon çerezle tanınır                   | Çift dokunuş ve kopan bağlantı ikinci kayıt açmaz                                       | IP (salon tek IP), parmak izi (gizlilik)                 |
 | Tek Express süreci SPA'yı da sunar        | Aynı origin, tek konteyner                                                              | Ayrı statik sunucu                                       |
 | Drizzle + elle yazılmış SQL migration     | Trigger ve bileşik anahtarlar SQL'de okunur; satır kilidi doğrudan                      | Prisma                                                   |

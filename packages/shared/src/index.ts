@@ -227,7 +227,7 @@ export function cleanText(value: string): string {
 }
 /** Numbers of made-up people. Real student numbers are digits only. */
 export const SAMPLE_PREFIX = 'TEST-';
-export const STUDENT_NO = /^[0-9]{5,15}$/u;
+const STUDENT_NO = /^[0-9]{5,15}$/u;
 /** Student numbers are stored without spaces, so one person is found however the number was typed. */
 export function cleanNumber(value: string): string {
   const compact = value.replace(/[\s\u200b]+/gu, '');

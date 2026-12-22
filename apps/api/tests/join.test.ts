@@ -53,47 +53,54 @@ it('registers each phone once, also when the submit is repeated', async () => {
     ended: false,
     me: null,
   });
-  const body = { name: '  Işıl   Şen ', studentNo: '1521 2019 1001' };
+  const body = { name: '  Işıl   Şen ' };
   const me = { name: 'Işıl Şen' };
   expect((await first.post(join).send(body).expect(200)).body.me).toEqual(me);
   expect((await first.post(join).send(body).expect(200)).body.me).toEqual(me);
-  expect(
-    (await first.post(join).send({ name: 'Başka Biri', studentNo: null }).expect(200)).body.me,
-  ).toEqual(me);
+  expect((await first.post(join).send({ name: 'Başka Biri' }).expect(200)).body.me).toEqual(me);
   expect((await first.get(join).expect(200)).body.me).toEqual(me);
 
-  const taken = await (await visitor()).post(join).send(body).expect(409);
-  expect(taken.body.error.fields.studentNo).toContain('zaten kayıt var');
-  expect(JSON.stringify(taken.body)).not.toContain('Işıl');
-  await (await visitor()).post(join).send({ name: 'Can Arı', studentNo: null }).expect(200);
+  // A form opened before the number was dropped may still send one: it is not stored.
+  await (
+    await visitor()
+  )
+    .post(join)
+    .send({ name: 'Can Arı', studentNo: '152120191001' })
+    .expect(200);
 
   // Without cookies a repeat could not be recognised, so nothing is written.
-  const guest = { name: 'Çerezsiz Kişi', studentNo: null };
-  const refused = await phone().post(join).send(guest).expect(400);
+  const refused = await phone().post(join).send({ name: 'Çerezsiz Kişi' }).expect(400);
   expect(refused.body.error.message).toContain('görevliye');
 
   const list = (await admin.get(`${path}/participants`).expect(200)).body;
   expect(list.items).toMatchObject([
-    { name: 'Işıl Şen', externalId: '152120191001', viaQr: true },
-    { name: 'Can Arı', externalId: null, viaQr: true },
+    { name: 'Işıl Şen', externalId: null, viaQr: true, ambiguous: false },
+    { name: 'Can Arı', externalId: null, viaQr: true, ambiguous: false },
+  ]);
+
+  // The same name from a second phone is a namesake or a second try: the organizer is asked.
+  await (await visitor()).post(join).send({ name: 'ışıl şen' }).expect(200);
+  const again = (await admin.get(`${path}/participants`).expect(200)).body;
+  expect(again.items.map((person: { ambiguous: boolean }) => person.ambiguous)).toEqual([
+    true,
+    false,
+    true,
   ]);
 });
 
-it('rejects half names, wrong numbers and unknown codes', async () => {
+it('rejects half names and unknown codes', async () => {
   const { phone, join } = await setup();
-  for (const name of ['Ali', '', '123 456', 'Ali <b>', 'Ali 1'])
-    await phone().post(join).send({ name, studentNo: null }).expect(400);
-  for (const studentNo of ['12', 'abcdef', '', undefined])
-    await phone().post(join).send({ name: 'Ali Can', studentNo }).expect(400);
+  for (const name of ['Ali', '', '123 456', 'Ali <b>', 'Ali 1', undefined])
+    await phone().post(join).send({ name }).expect(400);
   await phone().get('/api/join/yok').expect(404);
-  await phone().post('/api/join/yok').send({ name: 'Ali Can', studentNo: null }).expect(404);
+  await phone().post('/api/join/yok').send({ name: 'Ali Can' }).expect(404);
 });
 
 it('needs registration to be closed before locking, and a renewed code replaces the old one', async () => {
   const { admin, phone, visitor, path, join } = await setup();
   await admin.post(`${path}/prizes`).send({ name: 'Kitap', quantity: 1 }).expect(201);
   const late = phone();
-  await (await visitor()).post(join).send({ name: 'Ali Can', studentNo: null }).expect(200);
+  await (await visitor()).post(join).send({ name: 'Ali Can' }).expect(200);
   const revision = async () => (await admin.get(path)).body.event.revision as number;
 
   const open = await admin
@@ -105,7 +112,7 @@ it('needs registration to be closed before locking, and a renewed code replaces 
   await admin.post(`${path}/registration`).send({ open: false }).expect(200);
   // Closed, but it may open again: the poster can hang before the event starts.
   expect((await late.get(join).expect(200)).body).toMatchObject({ open: false, ended: false });
-  await late.post(join).send({ name: 'Geç Kalan', studentNo: null }).expect(409);
+  await late.post(join).send({ name: 'Geç Kalan' }).expect(409);
 
   const renewed = await admin
     .post(`${path}/registration`)
@@ -113,7 +120,7 @@ it('needs registration to be closed before locking, and a renewed code replaces 
     .expect(200);
   await late.get(join).expect(404);
   const code = renewed.body.event.joinCode as string;
-  await late.post(`/api/join/${code}`).send({ name: 'Geç Kalan', studentNo: null }).expect(200);
+  await late.post(`/api/join/${code}`).send({ name: 'Geç Kalan' }).expect(200);
 
   await admin.post(`${path}/registration`).send({ open: false }).expect(200);
   await admin
@@ -129,10 +136,9 @@ it('needs registration to be closed before locking, and a renewed code replaces 
 it('takes 200 people at once without losing or repeating anyone', async () => {
   const { phone, id, join } = await setup();
   const replies = await Promise.all(
-    Array.from({ length: 200 }, async (_, i) => {
+    Array.from({ length: 200 }, async () => {
       const agent = phone();
-      const send = () =>
-        agent.post(join).send({ name: 'Ali Yılmaz', studentNo: String(100_000 + i) });
+      const send = () => agent.post(join).send({ name: 'Ali Yılmaz' });
       await agent.get(join);
       return Promise.all([send(), send()]);
     }),
@@ -141,5 +147,4 @@ it('takes 200 people at once without losing or repeating anyone', async () => {
   const rows = await t.context.db.select().from(participants).where(eq(participants.eventId, id));
   expect(rows).toHaveLength(200);
   expect(new Set(rows.map((row) => row.deviceHash)).size).toBe(200);
-  expect(new Set(rows.map((row) => row.externalId)).size).toBe(200);
 });
