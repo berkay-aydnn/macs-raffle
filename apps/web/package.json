@@ -1,0 +1,23 @@
+{
+  "name": "@macs/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@lucide/vue": "^1.95.0",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6",
+    "@macs/shared": "*",
+    "@fontsource/jetbrains-mono": "^5.2.8"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.2",
+    "vite": "^8.4.5",
+    "vue-tsc": "^3.4.4"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  }
+}

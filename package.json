@@ -1,0 +1,49 @@
+{
+  "name": "macs-raffle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MACS etkinlikleri için çekiliş uygulaması",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:db": "tsx apps/api/scripts/dev-db.ts",
+    "dev:api": "tsx watch --env-file=.env apps/api/src/server.ts",
+    "dev:web": "npm run dev -w @macs/web",
+    "build": "npm run build -w @macs/web && npm run build -w @macs/api",
+    "start": "node apps/api/dist/server.js",
+    "db:migrate": "tsx --env-file-if-exists=.env apps/api/scripts/migrate.ts",
+    "user:create": "tsx --env-file-if-exists=.env apps/api/scripts/create-user.ts",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json && vue-tsc -p apps/web/tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2",
+    "vue-eslint-parser": "^10.5.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "@embedded-postgres/linux-x64@18.7.0-beta.19": true
+  }
+}

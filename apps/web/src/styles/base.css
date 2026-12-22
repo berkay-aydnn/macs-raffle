@@ -1,0 +1,196 @@
+@import '../../../../design-system/macs-raffle/tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 var(--text-md) / 1.55 var(--font-sans);
+}
+#app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+h1 {
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: var(--text-lg);
+  line-height: 1.3;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 2px;
+}
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: var(--text-muted);
+}
+.container {
+  width: min(100% - 2rem, var(--container));
+  margin-inline: auto;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  padding: 0 var(--s5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.btn-primary {
+  background: var(--navy-900);
+  color: var(--on-dark);
+}
+.btn-primary:hover {
+  background: var(--navy-600);
+}
+.btn-secondary {
+  border-color: var(--navy-900);
+  color: var(--navy-900);
+}
+.btn-secondary:hover {
+  background: var(--bg-subtle);
+}
+.btn-quiet {
+  padding-inline: var(--s3);
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+}
+.btn-quiet:hover {
+  background: var(--line);
+  color: var(--text);
+}
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+/* The draw button: navy on pink, 5:1. */
+.btn-draw {
+  min-height: 64px;
+  padding-inline: var(--s7);
+  background: var(--pink);
+  color: var(--navy-900);
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+.btn-draw:hover {
+  background: #ff5b9a;
+}
+.on-dark .btn-secondary {
+  border-color: var(--on-dark-muted);
+  color: var(--on-dark);
+}
+.on-dark .btn-secondary:hover,
+.on-dark .btn-quiet:hover {
+  background: var(--navy-600);
+  color: var(--on-dark);
+}
+.on-dark .btn-quiet {
+  color: var(--on-dark-muted);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.field {
+  display: grid;
+  gap: var(--s2);
+}
+.field label {
+  font-weight: 600;
+}
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+}
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.field-error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+.notice {
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius-control);
+  background: var(--bg-subtle);
+}
+.notice-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.notice-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.notice-success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
