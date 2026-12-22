@@ -78,7 +78,7 @@ const seriesLeft = ref(0);
 let seriesPrize = '';
 // A double click on one button must not press the one that replaces it.
 let steadyAt = 0;
-let timers: number[] = [];
+let timers: (() => void)[] = [];
 let gone = false;
 
 const prize = computed(() => event.value?.prizes.find((p) => p.id === event.value?.activePrizeId));
@@ -135,11 +135,24 @@ watch(count, (value) => {
   if (value && soundOn.value) sound.count();
 });
 
+/**
+ * Browsers slow a long chain of timers in a background tab down to one a minute. The message in between
+ * ends the chain, so a series keeps its pace while the organizer looks at the projector's tab.
+ */
 function later(run: () => void, ms: number): void {
-  timers.push(window.setTimeout(run, ms));
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => {
+    port1.close();
+    run();
+  };
+  const timer = window.setTimeout(() => port2.postMessage(null), ms);
+  timers.push(() => {
+    window.clearTimeout(timer);
+    port1.close();
+  });
 }
 function clearTimers(): void {
-  timers.forEach((timer) => window.clearTimeout(timer));
+  timers.forEach((cancel) => cancel());
   timers = [];
 }
 

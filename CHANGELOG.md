@@ -9,6 +9,7 @@
 - The large body of a list upload is read only after the session check; before, a tiny compressed request from anyone could
   make the server unpack 12 MB
 - The closing screen fits long winner lists
+- A series of draws keeps its pace while the organizer looks at another tab
 - When a session ends in an open tab, the preparation page and the raffle list also lead to the login page and back
 - Adding or editing a participant with a number that is already used says whose it is
 - CSV import prefers the "Öğrenci No" column to a "No" or "ID" column, drops the numbering of a pasted list, and refuses
