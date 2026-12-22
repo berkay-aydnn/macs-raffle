@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -100,6 +101,26 @@ it('goes on after a request that no route answers', async () => {
   const line = expect.stringContaining('"method":"POST","path":"/*","status":404') as string;
   await vi.waitFor(() => expect(log).toHaveBeenCalledWith(line));
   log.mockRestore();
+});
+
+it('does not read a large import before it knows who sends it', async () => {
+  const api = request(createApp(t.context));
+  // Two megabytes of broken JSON: the answer tells whether they were read.
+  const send = (cookie = '') =>
+    api
+      .post(`/api/events/${randomUUID()}/participants/import`)
+      .set('Origin', origin)
+      .set('Cookie', cookie)
+      .type('json')
+      .send('['.repeat(2_000_000));
+  expect((await send().expect(401)).body.error.code).toBe('UNAUTHENTICATED');
+  const login = await api
+    .post('/api/auth/login')
+    .set('Origin', origin)
+    .send(credentials)
+    .expect(200);
+  const refused = await send(login.get('Set-Cookie')![0]!.split(';')[0]!).expect(400);
+  expect(refused.body.error.code).toBe('VALIDATION');
 });
 
 it('uses a secure host-only cookie and a strict CSP in production', async () => {

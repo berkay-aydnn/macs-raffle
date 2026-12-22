@@ -15,7 +15,7 @@ import { eventsRouter } from './modules/events/router.ts';
 import { joinRouter } from './modules/join/router.ts';
 import { presentationRouter } from './modules/presentation/router.ts';
 import { bearerToken, findLink } from './modules/presentation/service.ts';
-import { AppError } from './shared/http.ts';
+import { AppError, requireUser } from './shared/http.ts';
 
 const notFound = () => new AppError('NOT_FOUND', 'İstenen kaynak bulunamadı.');
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iu;
@@ -194,6 +194,11 @@ export function createApp(context: Context): express.Express {
     ) {
       throw notFound();
     }
+    next();
+  });
+  // Before any body is read: an import may be large, and only signed-in people may send one.
+  api.use('/events', (req, _res, next) => {
+    requireUser(req);
     next();
   });
   const json = express.json({ limit: '100kb' });

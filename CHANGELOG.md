@@ -6,6 +6,8 @@
 - Someone flooding the site from the hall's shared address can no longer block the organizer or the projector: signed-in
   users and valid projector links have request limits of their own
 - Login attempts are counted before the password is checked, so guesses sent together cannot pass the limit
+- The large body of a list upload is read only after the session check; before, a tiny compressed request from anyone could
+  make the server unpack 12 MB
 - A database connection lost in the middle of a transaction no longer ends the API process
 
 ## 1.4.0 - 2026-12-22

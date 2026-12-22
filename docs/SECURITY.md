@@ -11,6 +11,8 @@
   başına sınırlıdır ve şifre denetlenmeden sayılır. Diğer istekler oturum açmış kullanıcıya, oturum yoksa
   IP'ye yazılır (dakikada 300). Sunum istekleri geçerli bağlantıya, yoksa IP'ye yazılır (dakikada 1800, yaklaşık 30
   ekran). Böylece salonla aynı IP'den çıkan biri organizatörün ya da projeksiyonun sınırını dolduramaz.
+- **İstek boyutu:** Gövdeler 100 kB ile sınırlıdır. Tek istisna olan liste yüklemesinin (en çok 12 MB) gövdesi ancak
+  oturum doğrulandıktan sonra okunur; hesabı olmayan biri sunucuya büyük veri açtıramaz.
 - **QR kaydı:** Hesapsızdır; adresteki 96 bit rastgele kod yalnız kendini listeye eklemeye yarar, başkalarının adını
   göstermez. Telefon, rastgele `HttpOnly` çerezin HMAC özetiyle tanınır (IP ya da cihaz bilgisi saklanmaz). Sınır IP
   başına dakikada 1200'dür, çünkü salondaki herkes aynı IP'den çıkabilir.

@@ -28,10 +28,6 @@ const newJoinCode = () => randomBytes(12).toString('base64url');
 export function eventsRouter(context: Context): Router {
   const { db } = context;
   const router = Router();
-  router.use((req, _res, next) => {
-    requireUser(req);
-    next();
-  });
   router.use('/:id/participants', participantsRouter(context));
   router.use('/:id/prizes', prizesRouter(context));
 
