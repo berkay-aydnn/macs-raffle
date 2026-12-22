@@ -1,0 +1,231 @@
+import { Router, type Request, type RequestHandler } from 'express';
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import {
+  LIMITS,
+  bulkDeleteSchema,
+  cleanText,
+  confirmDistinctSchema,
+  importSchema,
+  normalizeName,
+  participantQuerySchema,
+  participantSchema,
+  type ParticipantPage,
+} from '@macs/shared';
+import type { Context } from '../../context.ts';
+import type { Tx } from '../../database/client.ts';
+import { participants } from '../../database/schema.ts';
+import { AppError, parse, requireUser } from '../../shared/http.ts';
+import {
+  ambiguousNames,
+  audit,
+  getEventDetail,
+  lockEvent,
+  requireStatus,
+  updateEvent,
+} from '../events/event-access.ts';
+import { importParticipants } from './import.ts';
+
+const missing = () => new AppError('NOT_FOUND', 'Katılımcı bulunamadı.');
+const escapeLike = (value: string) => value.replace(/[\\%_]/gu, '\\$&');
+
+function participantInput(body: unknown) {
+  const input = parse(participantSchema, body);
+  const displayName = cleanText(input.name);
+  const externalId = cleanText(input.externalId ?? '') || null;
+  if (!displayName || displayName.includes('\0') || externalId?.includes('\0')) {
+    throw new AppError('VALIDATION', 'Ad veya numara geçersiz.');
+  }
+  return { displayName, externalId, normalizedName: normalizeName(displayName) };
+}
+
+export function participantsRouter({ db }: Context): Router {
+  const router = Router({ mergeParams: true });
+
+  router.get<{ id: string }>('/', async (req, res) => {
+    const eventId = String(req.params.id);
+    const user = requireUser(req);
+    const { q, filter, page, pageSize } = parse(participantQuerySchema, req.query);
+    const result: ParticipantPage = await db.transaction(
+      async (tx) => {
+        const event = await getEventDetail(tx, user, eventId);
+        const ambiguous = sql<boolean>`${participants.normalizedName} IN (${ambiguousNames(eventId)})`;
+        const eventScope = eq(participants.eventId, eventId);
+        const condition = and(
+          eventScope,
+          filter === 'issues' ? ambiguous : undefined,
+          q
+            ? sql`(${participants.normalizedName} LIKE ${`%${escapeLike(normalizeName(q))}%`}
+                   OR ${participants.externalId} LIKE ${`%${escapeLike(q)}%`})`
+            : undefined,
+        );
+        const [totals] = await tx.select({ total: count() }).from(participants).where(condition);
+        const [counts] = await tx
+          .select({
+            issues: sql<number>`count(*) FILTER (WHERE ${ambiguous})::int`,
+          })
+          .from(participants)
+          .where(eventScope);
+        const items = await tx
+          .select({
+            id: participants.id,
+            name: participants.displayName,
+            normalizedName: participants.normalizedName,
+            externalId: participants.externalId,
+            ambiguous,
+          })
+          .from(participants)
+          .where(condition)
+          .orderBy(asc(participants.createdAt), asc(participants.id))
+          .limit(pageSize)
+          .offset(Math.min(LIMITS.participantsPerEvent, (page - 1) * pageSize));
+        return {
+          items,
+          total: totals!.total,
+          page,
+          pageSize,
+          counts: {
+            all: event.participantCount,
+            issues: counts!.issues,
+          },
+        };
+      },
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
+    res.json(result);
+  });
+
+  function mutate(
+    action: string,
+    change: (tx: Tx, eventId: string, req: Request) => Promise<Record<string, unknown>>,
+    status = 200,
+  ): RequestHandler {
+    return async (req, res) => {
+      const eventId = String(req.params.id);
+      const user = requireUser(req);
+      const event = await db.transaction(async (tx) => {
+        requireStatus(await lockEvent(tx, user, eventId), 'DRAFT');
+        const metadata = await change(tx, eventId, req);
+        await updateEvent(tx, eventId);
+        await audit(tx, { eventId, actorId: user.id, action, metadata });
+        return getEventDetail(tx, user, eventId);
+      });
+      res.status(status).json({ event });
+    };
+  }
+
+  router.post(
+    '/',
+    mutate(
+      'participant.created',
+      async (tx, eventId, req) => {
+        const input = participantInput(req.body);
+        const [row] = await tx
+          .select({ total: count() })
+          .from(participants)
+          .where(eq(participants.eventId, eventId));
+        if (row!.total >= LIMITS.participantsPerEvent)
+          throw new AppError('CONFLICT', 'Katılımcı sınırına ulaşıldı.');
+        await tx.insert(participants).values({ eventId, ...input });
+        return {};
+      },
+      201,
+    ),
+  );
+
+  router.post<{ id: string }>('/import', async (req, res) => {
+    const user = requireUser(req);
+    const eventId = String(req.params.id);
+    const { text, dryRun } = parse(importSchema, req.body);
+    if (Buffer.byteLength(text) > LIMITS.importBytes)
+      throw new AppError('PAYLOAD_TOO_LARGE', 'İçe aktarma metni çok büyük.');
+    const report = await db.transaction(async (tx) => {
+      requireStatus(await lockEvent(tx, user, eventId), 'DRAFT');
+      const report = await importParticipants(tx, eventId, text, dryRun);
+      if (!dryRun) {
+        await updateEvent(tx, eventId);
+        await audit(tx, {
+          eventId,
+          actorId: user.id,
+          action: 'participants.imported',
+          metadata: {
+            added: report.added,
+            duplicates: report.duplicates.length,
+            errors: report.errors.length,
+          },
+        });
+      }
+      return report;
+    });
+    res.json(report);
+  });
+
+  router.post(
+    '/bulk-delete',
+    mutate('participants.deleted', async (tx, eventId, req) => {
+      const input = parse(bulkDeleteSchema, req.body);
+      const scope = eq(participants.eventId, eventId);
+      const ids =
+        'ids' in input ? [...new Set(input.ids.map((id) => id.toLowerCase()))] : undefined;
+      const result = await tx
+        .delete(participants)
+        .where(ids ? and(scope, inArray(participants.id, ids)) : scope);
+      if (ids && result.rowCount !== ids.length) throw missing();
+      return { count: result.rowCount };
+    }),
+  );
+
+  router.post(
+    '/confirm-distinct',
+    mutate('participants.distinct_confirmed', async (tx, eventId, req) => {
+      const { normalizedName } = parse(confirmDistinctSchema, req.body);
+      const result = await tx
+        .update(participants)
+        .set({ distinctConfirmed: true })
+        .where(
+          and(eq(participants.eventId, eventId), eq(participants.normalizedName, normalizedName)),
+        );
+      if (!result.rowCount) throw missing();
+      return { count: result.rowCount };
+    }),
+  );
+
+  router.patch(
+    '/:participantId',
+    mutate('participant.updated', async (tx, eventId, req) => {
+      const input = participantInput(req.body);
+      const result = await tx
+        .update(participants)
+        .set({
+          ...input,
+          distinctConfirmed: sql`CASE WHEN ${participants.displayName} <> ${input.displayName}
+        THEN false ELSE ${participants.distinctConfirmed} END`,
+        })
+        .where(
+          and(
+            eq(participants.eventId, eventId),
+            eq(participants.id, String(req.params.participantId)),
+          ),
+        );
+      if (!result.rowCount) throw missing();
+      return {};
+    }),
+  );
+
+  router.delete(
+    '/:participantId',
+    mutate('participant.deleted', async (tx, eventId, req) => {
+      const result = await tx
+        .delete(participants)
+        .where(
+          and(
+            eq(participants.eventId, eventId),
+            eq(participants.id, String(req.params.participantId)),
+          ),
+        );
+      if (!result.rowCount) throw missing();
+      return {};
+    }),
+  );
+
+  return router;
+}

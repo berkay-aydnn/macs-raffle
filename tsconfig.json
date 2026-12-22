@@ -1,6 +1,10 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2023"], "types": ["node"], "allowImportingTsExtensions": true },
-  "include": ["packages/*/src", "packages/*/tests", "apps/api", "api"],
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["packages/*/src", "packages/*/tests", "apps/api", "api", "scripts"],
   "exclude": ["**/dist"]
 }

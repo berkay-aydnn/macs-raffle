@@ -192,7 +192,7 @@ export interface PresentationWinner {
   sequenceNumber: number;
   /** Masked when the event asks for it. */
   name: string;
-  /** Last characters of the ID, only when two participants share the name. */
+  /** Last characters of the ID, only when the shown name may be ambiguous. */
   hint: string | null;
   prizeName: string;
 }
@@ -247,7 +247,7 @@ export function normalizeName(value: string): string {
 export function cleanText(value: string): string {
   return value
     .normalize('NFC')
-    .replace(/[\s ​﻿]+/gu, ' ')
+    .replace(/[\s\u200b]+/gu, ' ')
     .trim();
 }
 /** "Deniz Can Yılmaz" -> "Deniz C. Y." */
@@ -255,3 +255,5 @@ export function maskName(value: string): string {
   const [first = '', ...rest] = cleanText(value).split(' ');
   return [first, ...rest.map((part) => `${[...part][0]!.toLocaleUpperCase('tr-TR')}.`)].join(' ');
 }
+
+export { parseParticipantCsv } from './csv.ts';
