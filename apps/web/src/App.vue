@@ -54,10 +54,9 @@ watch(
   border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--navy-900);
-  transform: translateY(calc(-100% - var(--s3)));
 }
 
-.skip:focus {
-  transform: none;
+.skip:not(:focus) {
+  clip-path: inset(50%);
 }
 </style>

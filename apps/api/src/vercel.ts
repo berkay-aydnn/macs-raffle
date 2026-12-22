@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
-import { createApp } from '../apps/api/src/app.ts';
-import { loadConfig } from '../apps/api/src/config.ts';
-import { createDatabase } from '../apps/api/src/database/client.ts';
+import { createApp } from './app.ts';
+import { loadConfig } from './config.ts';
+import { createDatabase } from './database/client.ts';
 
 // Vercel entry point. Behind Vercel there is exactly one trusted proxy.
 const config = loadConfig({

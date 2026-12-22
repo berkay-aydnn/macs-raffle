@@ -22,7 +22,7 @@ Also non-negotiable:
 - `apps/api` – Express 5, Drizzle, SQL migrations in `migrations/`; domain logic in `modules/*`, separate from routers
 - `apps/web` – Vue 3 SPA; `features/*` by domain
 - `design-system/macs-raffle/tokens.css` – the theme, imported by the web app
-- `api/index.ts` + `vercel.json` – Vercel entry; `Dockerfile` + `compose.yaml` – the main deployment target
+- `apps/api/src/vercel.ts` + `scripts/build-vercel.ts` – Vercel entry and build; `Dockerfile` + `compose.yaml` – the main deployment target
 - `docs/` – spec, architecture, decisions, deployment, audits
 
 ## Commands
