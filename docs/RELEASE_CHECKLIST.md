@@ -6,6 +6,8 @@
 - [ ] Yedek alınıp geri yükleme denendi
 - [ ] Organizatör hesapları açıldı, şifreler güvenli yoldan iletildi
 - [ ] Salon bilgisayarında sunum ekranı, tam ekran ve internet denendi
+- [ ] Aynı ada sahip katılımcıların hepsine numara yazıldı
+- [ ] Sunum bağlantısı etkinlik günü oluşturuldu (24 saat geçerli) ve yalnız projeksiyonda açık
 - [ ] Sahte listeyle baştan sona bir prova yapıldı
 - [ ] Yedek plan: katılımcı listesinin kopyası organizatörde
 
