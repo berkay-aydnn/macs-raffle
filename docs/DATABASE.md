@@ -18,6 +18,13 @@ migration yeniden çalışır.
 
 ## Saklama
 
-Ad ve numara yalnız `participants` tablosundadır. Saklama süresi dolunca
-`npx tsx --env-file=.env apps/api/scripts/anonymize-event.ts --event <id>` adları, numaraları ve telefon özetlerini siler; çekiliş ve işlem kaydı kalır.
+Ad ve numara yalnız `participants` tablosundadır. Saklama süresi dolunca aşağıdaki komut adları, numaraları ve telefon
+özetlerini siler; çekiliş ve işlem kaydı kalır. Yalnız tamamlanmış ya da arşivlenmiş çekilişte çalışır. `<id>`, sonuç
+sayfasının adresindeki koddur: `/admin/etkinlik/<id>/sonuclar`.
+
+```bash
+docker compose run --rm app node dist/anonymize-event.js --event <id>            # Docker Compose
+npx tsx --env-file=.env apps/api/scripts/anonymize-event.ts --event <id>         # .env içinde DATABASE_URL varsa
+```
+
 Süreye topluluk karar verir ([RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)).

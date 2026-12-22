@@ -9,6 +9,7 @@ Hedef: `https://cekilis.macsclub.com.tr`. Üç yol var; ilki önerilir.
 
    ```bash
    sudo git clone https://github.com/berkay-aydnn/macs-raffle.git /opt/macs-raffle
+   sudo chown -R "$USER" /opt/macs-raffle     # .env ve git pull için
    cd /opt/macs-raffle
    printf 'POSTGRES_PASSWORD=%s\nSESSION_SECRET=%s\nAPP_URL=https://cekilis.macsclub.com.tr\n' \
      "$(openssl rand -hex 24)" "$(openssl rand -hex 32)" > .env
@@ -38,11 +39,12 @@ Hedef: `https://cekilis.macsclub.com.tr`. Üç yol var; ilki önerilir.
 ### Güncelleme ve geri dönüş
 
 ```bash
-git pull && docker compose up -d --build --wait app
+git checkout main && git pull && docker compose up -d --build --wait app
 git checkout <önceki-commit> && docker compose up -d --build --wait app    # geri dönüş
 ```
 
-Geri dönüş veritabanı şemasını geri almaz. Şema değiştiren bir sürümden önce yedek alın.
+`git checkout main` gereklidir: geri dönüş ve `Deploy` iş akışı klonu belirli bir commit'te bırakır, orada `git pull`
+çalışmaz. Geri dönüş veritabanı şemasını geri almaz. Şema değiştiren bir sürümden önce yedek alın.
 
 ### Yedek ve geri yükleme
 
@@ -63,7 +65,7 @@ ile günlükte bulunur.
 ### GitHub üzerinden dağıtım
 
 `Deploy` iş akışı elle başlatılır ve CI geçmeden çalışmaz. Dosyanın başındaki dört secret'ı ekleyin; kod sunucuda
-`/opt/macs-raffle` altında, dağıtım kullanıcısının yazabildiği bir klon olmalıdır.
+`/opt/macs-raffle` altında, sahibi dağıtım kullanıcısı olan bir klon olmalıdır.
 
 ## B. Vercel ve Neon (deneme)
 

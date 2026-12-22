@@ -26,6 +26,8 @@
 - A database connection lost in the middle of a transaction no longer ends the API process
 - Migration 0003 closes gaps in the database guards: people and prizes cannot move to another event, a started event cannot
   go back to preparation, and results cannot be truncated
+- The retention command is documented for Docker Compose, where the old one could not work; the installation and update
+  steps also work for a user who is not root and after a rollback
 
 ## 1.4.0 - 2026-12-22
 
