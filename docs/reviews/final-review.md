@@ -49,3 +49,16 @@ Farklı modelde tek kontrol (2026-12-22).
 | Orta   | Kalabalık kapanış listesi ekrana sığmıyordu                                            | Düzeltildi: yazı satır sayısına göre küçülür, 16 kişiden sonra sütun eklenir; 64 kişiden sonra kaydırmak gerekir |
 | Orta   | Tamamlama sırasında biten oturum girişe yönlendirmiyordu                               | Düzeltildi                                                                                                       |
 | Düşük  | Demoda çift tıklama kapanışı atlıyordu                                                 | Düzeltildi                                                                                                       |
+
+## 1.4.0: sıralı çekiliş
+
+Farklı modelde tek kontrol (2026-12-22).
+
+| Önem   | Bulgu                                                                                           | Sonuç                                                                    |
+| ------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Yüksek | Başka sekme ödülü bitirirse seri sonraki ödüle geçebiliyordu                                    | Düzeltildi: seri yalnız başladığı ödülde çalışır                         |
+| Yüksek | Sunum ekranının bağlantısı 5,5 saniyeden uzun koparsa kazanan sahnede atlanıp yan listeye düşer | Kabul edildi: ad organizatör ekranında, yan listede ve kapanışta görünür |
+| Orta   | Sekme arka plandayken seri sürebilir                                                            | Kabul edildi: aynı bilgisayarda sunum sekmesine geçmek serbest olmalı    |
+| Orta   | Ses ayarı seriyi yarıda kesebiliyordu                                                           | Düzeltildi: seri boyunca kilitli                                         |
+| Orta   | Aynı adlı iki ödülün yan listesi karışıyordu                                                    | Düzeltildi                                                               |
+| Düşük  | Sunum ekranındaki sayaç 13'te kalıyordu                                                         | Düzeltildi                                                               |

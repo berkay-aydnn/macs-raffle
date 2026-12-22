@@ -6,15 +6,24 @@ import type { ListedWinner } from './winners.ts';
  * Winners of the prize on stage, while several are drawn one after another. It hangs at the side of a
  * positioned parent, so the stage in the middle never moves.
  */
-const props = defineProps<{ prize: string; quantity: number; winners: ListedWinner[] }>();
+const props = defineProps<{
+  prize: string;
+  quantity: number;
+  drawn: number;
+  winners: ListedWinner[];
+}>();
 const SHOWN = 10;
-const rows = computed(() => props.winners.map((w, i) => ({ ...w, place: i + 1 })).slice(-SHOWN));
+/** The newest ones; `winners` may lack the oldest, so places count back from the total. */
+const rows = computed(() => {
+  const shown = props.winners.slice(-SHOWN);
+  return shown.map((w, i) => ({ ...w, place: props.drawn - shown.length + i + 1 }));
+});
 </script>
 
 <template>
   <aside class="side" aria-labelledby="side-title">
     <h2 id="side-title">{{ prize }}</h2>
-    <p class="num progress">{{ winners.length }} / {{ quantity }}</p>
+    <p class="num progress">{{ drawn }} / {{ quantity }}</p>
     <ol>
       <li v-for="winner in rows" :key="winner.sequenceNumber">
         <span class="num place">{{ winner.place }}</span>

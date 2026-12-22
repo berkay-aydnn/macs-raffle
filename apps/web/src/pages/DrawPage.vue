@@ -77,6 +77,7 @@ const response = shallowRef<DrawResponse | null>(null);
 const settling = ref(false);
 /** Draws still to come in a series started with one click. Each is a normal draw of its own. */
 const seriesLeft = ref(0);
+let seriesPrize = '';
 // A double click on one button must not press the one that replaces it.
 let steadyAt = 0;
 let timers: number[] = [];
@@ -205,12 +206,13 @@ async function load(): Promise<void> {
 }
 
 function draw(): void {
-  if (busy.value || !event.value || performance.now() < steadyAt) return;
+  if (busy.value || soundBusy.value || !event.value || performance.now() < steadyAt) return;
   const existing = pending.load();
   if (!existing && !prize.value) return;
   if (soundOn.value) sound.unlock();
   if (existing) return void send(existing);
   seriesLeft.value = drawAll.value ? allCount.value - 1 : 0;
+  seriesPrize = prize.value!.id;
   drawOne();
 }
 
@@ -317,6 +319,9 @@ function settle(): void {
   const pause = seriesLeft.value > 0 ? SERIES_PAUSE_MS : PROJECTOR_CATCH_UP_MS;
   later(async () => {
     settling.value = false;
+    // Another tab may have finished this prize: a series never runs on into the next one.
+    if (prize.value?.id !== seriesPrize) seriesLeft.value = 0;
+    seriesLeft.value = Math.min(seriesLeft.value, allCount.value);
     if (seriesLeft.value > 0) {
       seriesLeft.value -= 1;
       return drawOne();
@@ -499,7 +504,7 @@ onBeforeUnmount(() => {
           class="btn btn-quiet"
           type="button"
           :aria-pressed="soundOn"
-          :disabled="soundBusy || busy"
+          :disabled="soundBusy || busy || seriesLeft > 0"
           @click="toggleSound"
         >
           <component :is="soundOn ? Volume2 : VolumeX" :size="18" aria-hidden="true" />
@@ -582,6 +587,7 @@ onBeforeUnmount(() => {
           v-if="series?.length && onStage"
           :prize="onStage.name"
           :quantity="onStage.quantity"
+          :drawn="series.length"
           :winners="series"
         />
       </div>

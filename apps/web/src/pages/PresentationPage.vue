@@ -93,17 +93,15 @@ const series = computed(() => {
   const prize = view.value?.prize;
   if (!prize || prize.quantity < 2) return null;
   // Known to this page, but still on the reel.
-  const landing = view.value?.phase === 'result' && animating.value;
-  return {
-    ...prize,
-    winners: everyone.value
-      .filter(
-        (w) =>
-          w.prizeName === prize.name &&
-          !(landing && latest.value.some((l) => l.sequenceNumber === w.sequenceNumber)),
-      )
-      .sort((a, b) => a.sequenceNumber - b.sequenceNumber),
-  };
+  const landing = view.value?.phase === 'result' && animating.value ? latest.value.length : 0;
+  const drawn = prize.drawn - landing;
+  // Another prize may have the same name: only the newest `drawn` belong to this one.
+  const winners = everyone.value
+    .filter((w) => w.prizeName === prize.name)
+    .sort((a, b) => b.sequenceNumber - a.sequenceNumber)
+    .slice(landing, prize.drawn)
+    .reverse();
+  return { ...prize, drawn, winners };
 });
 const finished = computed(
   () => view.value?.status === 'COMPLETED' || view.value?.status === 'ARCHIVED',
@@ -168,6 +166,7 @@ onBeforeUnmount(() => {
           v-if="series && series.winners.length"
           :prize="series.name"
           :quantity="series.quantity"
+          :drawn="series.drawn"
           :winners="series.winners"
         />
       </div>
