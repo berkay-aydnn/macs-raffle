@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { RouterLink } from 'vue-router';
 import { Download, Printer } from '@lucide/vue';
 import type { AuditEntry, ResultsResponse } from '@macs/shared';
 import AppDialog from '../components/AppDialog.vue';
 import { auditLabel, formatDateTime } from '../features/results/format.ts';
 import { api, ApiError } from '../lib/api.ts';
-import { user } from '../lib/session.ts';
 
 const props = defineProps<{ id: string }>();
-const router = useRouter();
-const route = useRoute();
 
 const data = ref<ResultsResponse | null>(null);
 const entries = ref<AuditEntry[] | null>(null);
@@ -33,10 +30,6 @@ const finished = computed(
 );
 
 function messageFor(error: unknown, fallback: string): string {
-  if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') {
-    user.value = null;
-    void router.push({ name: 'login', query: { devam: route.fullPath } });
-  }
   return error instanceof ApiError ? error.message : fallback;
 }
 

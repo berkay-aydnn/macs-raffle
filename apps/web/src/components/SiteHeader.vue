@@ -14,7 +14,7 @@ async function signOut() {
   error.value = '';
   try {
     await logout();
-    await router.replace({ name: 'admin' });
+    await router.replace({ name: 'login' });
   } catch (cause) {
     error.value = cause instanceof ApiError ? cause.message : 'Çıkış yapılamadı. Tekrar deneyin.';
   } finally {

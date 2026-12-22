@@ -9,7 +9,7 @@ import {
   useTemplateRef,
   watch,
 } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { Copy, MonitorUp, Volume2, VolumeX } from '@lucide/vue';
 import {
   LIMITS,
@@ -37,11 +37,9 @@ import { countdownMs, revealSchedule, type DrawUiState } from '../features/draw/
 import { useCountdown } from '../features/draw/useCountdown.ts';
 import WinterScene from '../features/winter/WinterScene.vue';
 import { api, ApiError } from '../lib/api.ts';
-import { user } from '../lib/session.ts';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
-const route = useRoute();
 
 const event = ref<EventDetail | null>(null);
 const winners = ref<Winner[]>([]);
@@ -145,11 +143,6 @@ function clearTimers(): void {
   timers = [];
 }
 
-function toLogin(): void {
-  user.value = null;
-  void router.push({ name: 'login', query: { devam: route.fullPath } });
-}
-
 /** Returns false when there is nothing left to draw here: not started yet, or already finished. */
 function applyResults(data: ResultsResponse): boolean {
   const status = data.event.status;
@@ -200,7 +193,6 @@ async function load(): Promise<void> {
       await send(unfinished);
     } else showPending(data);
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') return toLogin();
     loadError.value = error instanceof ApiError ? error.message : 'Etkinlik yüklenemedi.';
   }
 }
@@ -252,7 +244,7 @@ async function send(request: PendingDraw): Promise<void> {
 async function fail(error: unknown): Promise<void> {
   const known = error instanceof ApiError ? error : null;
   const action = known ? drawErrorAction(known.code, known.status) : 'retry';
-  if (action === 'login') return toLogin();
+  if (action === 'login') return;
   if (action === 'retry') {
     unanswered.value = true;
     message.value = `${known?.message ?? 'Beklenmeyen bir sorun oluştu.'} Tekrar denemek güvenlidir, aynı çekiliş iki kez yapılmaz.`;
@@ -263,8 +255,7 @@ async function fail(error: unknown): Promise<void> {
   message.value = `${known!.message} Güncel durum yüklendi.`;
   try {
     await refresh();
-  } catch (cause) {
-    if (cause instanceof ApiError && cause.code === 'UNAUTHENTICATED') return toLogin();
+  } catch {
     message.value = `${known!.message} Sayfayı yenileyin.`;
   }
 }
@@ -375,13 +366,11 @@ async function complete(): Promise<void> {
     await nextTick();
     title.value?.focus();
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') return toLogin();
     message.value = error instanceof ApiError ? error.message : 'Çekiliş tamamlanamadı.';
     try {
       await refresh();
       if (finished.value) message.value = '';
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.code === 'UNAUTHENTICATED') return toLogin();
+    } catch {
       /* the message above already asks to try again */
     }
   } finally {

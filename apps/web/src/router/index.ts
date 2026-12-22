@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { onSessionEnd } from '../lib/api.ts';
 import { loadUser, user } from '../lib/session.ts';
 
 declare module 'vue-router' {
@@ -101,6 +102,12 @@ router.beforeEach(async (to) => {
   if (!to.meta.public && !user.value) return { name: 'login', query: { devam: to.fullPath } };
   if (to.name === 'login' && user.value) return { name: 'admin' };
   return true;
+});
+// A session can end in an open tab: sign in again, then come back to the same page.
+onSessionEnd(() => {
+  user.value = null;
+  const { name, fullPath } = router.currentRoute.value;
+  if (name !== 'login') void router.push({ name: 'login', query: { devam: fullPath } });
 });
 router.afterEach((to) => {
   document.title = to.meta.title

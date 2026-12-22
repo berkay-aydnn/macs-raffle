@@ -31,6 +31,13 @@ async function review(page: Page, name: string) {
   await page.setViewportSize(original);
 }
 
+async function signIn(page: Page) {
+  await expect(page).toHaveURL(/admin\/giris/);
+  await page.getByLabel('Kullanıcı adı').fill(E2E_USER);
+  await page.getByLabel('Şifre').fill(E2E_PASSWORD);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+}
+
 const csv = [
   'participant_id,name',
   '001,Deniz Yılmaz',
@@ -228,6 +235,33 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   await expect(page.getByRole('link', { name: /Kış Buluşması/ })).toBeVisible();
   await review(page, 'admin');
   expect(problems).toEqual([]);
+});
+
+test('an ended session leads to the login page and back', async ({ page, context }) => {
+  await page.goto('/admin');
+  await signIn(page);
+  await page.getByRole('button', { name: 'Yeni çekiliş' }).click();
+  await page.getByLabel('Çekiliş adı').fill('Oturum denemesi');
+  await page.getByRole('button', { name: 'Çekilişi oluştur' }).click();
+  await page.getByRole('button', { name: 'Kaydı kapat' }).click();
+  await expect(page.getByRole('heading', { name: 'QR kaydı kapalı' })).toBeVisible();
+  const setup = page.url();
+
+  await context.clearCookies();
+  await page.getByRole('button', { name: 'Kaydı aç' }).click();
+  await signIn(page);
+  await expect(page).toHaveURL(setup);
+
+  await page.getByRole('link', { name: 'MACS Çekiliş yönetim' }).click();
+  await page.getByRole('button', { name: 'Yeni çekiliş' }).click();
+  await page.getByLabel('Çekiliş adı').fill('Kaydedilemeyen');
+  await context.clearCookies();
+  await page.getByRole('button', { name: 'Çekilişi oluştur' }).click();
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Devam eden çekilişler' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Çıkış' }).click();
+  await expect(page).toHaveURL(/admin\/giris$/);
 });
 
 test('reduced motion shows a calm state and the projector rejects a bad link', async ({

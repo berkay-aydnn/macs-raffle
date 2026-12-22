@@ -27,6 +27,7 @@ Hazırlık tek sayfada üç adımdır (`?adim=`). Her değişiklik anında kayde
 | Çekilişte bağlantı koptu          | "Tekrar dene" aynı istek anahtarını yollar, ikinci kazanan oluşmaz |
 | Animasyonda sayfa yenilendi       | Kayıtlı sonuç gösterilir                                           |
 | Başka sekmede değişiklik          | Güncel hali yüklenir, kullanıcıya söylenir                         |
+| Oturum bitti                      | Giriş sayfası açılır, girişten sonra aynı sayfaya dönülür          |
 | Sunum bağlantısı koptu            | Son görüntü kalır, bağlantı gelince güncel durum yüklenir          |
 | Sunum bağlantısı geçersiz         | Organizatörden yeni bağlantı istenmesi söylenir                    |
 

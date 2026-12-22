@@ -1,19 +1,15 @@
 <script setup lang="ts">
 import type { EventDetail } from '@macs/shared';
 import { computed, onMounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
 import { Maximize, Printer } from '@lucide/vue';
 import QrCode from '../features/join/QrCode.vue';
 import { useEventRefresh } from '../features/join/useEventRefresh.ts';
 import { useProjectorScreen } from '../features/presentation/useProjectorScreen.ts';
 import WinterScene from '../features/winter/WinterScene.vue';
 import { api, ApiError } from '../lib/api.ts';
-import { user } from '../lib/session.ts';
 
 /** Stands on a tablet or laptop at the door, or is printed. */
 const props = defineProps<{ id: string }>();
-const route = useRoute();
-const router = useRouter();
 const event = ref<EventDetail | null>(null);
 const loadError = ref('');
 const offline = ref(false);
@@ -31,11 +27,6 @@ async function load(): Promise<void> {
   }
 }
 function showFailure(cause: unknown): void {
-  if (cause instanceof ApiError && cause.code === 'UNAUTHENTICATED') {
-    user.value = null;
-    void router.push({ name: 'login', query: { devam: route.fullPath } });
-    return;
-  }
   loadError.value = cause instanceof ApiError ? cause.message : 'QR kodu yüklenemedi.';
 }
 onMounted(load);

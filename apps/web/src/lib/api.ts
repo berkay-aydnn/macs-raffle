@@ -11,6 +11,12 @@ export class ApiError extends Error {
   }
 }
 
+let sessionEnded = (): void => {};
+/** Registers what to do when the server no longer knows the session: it expired or was closed. */
+export function onSessionEnd(handler: () => void): void {
+  sessionEnded = handler;
+}
+
 interface Options {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -55,6 +61,8 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   }
   if (!response.ok) {
     const error = (data as ApiErrorBody | null)?.error;
+    // Elsewhere a 401 means a wrong password or a dead projector link.
+    if (response.status === 401 && path.startsWith('/events')) sessionEnded();
     throw new ApiError(
       error?.code ?? 'INTERNAL',
       error?.message ?? 'Beklenmeyen bir sorun oluştu. Tekrar deneyin.',
