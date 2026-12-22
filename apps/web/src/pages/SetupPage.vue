@@ -94,14 +94,12 @@ async function mutate<T>(operation: () => Promise<T>) {
   try {
     return await operation();
   } catch (cause) {
-    if (
-      cause instanceof ApiError &&
-      (cause.code === 'STALE_REVISION' ||
-        cause.code === 'INVALID_STATE' ||
-        cause.code === 'NETWORK')
-    ) {
+    const code = cause instanceof ApiError ? cause.code : undefined;
+    // NOT_FOUND: the person or prize was deleted in another tab.
+    const changed = code === 'STALE_REVISION' || code === 'NOT_FOUND';
+    if (changed || code === 'INVALID_STATE' || code === 'NETWORK') {
       await loadEvent();
-      if (cause.code === 'STALE_REVISION') {
+      if (changed) {
         notice.value = loadError.value
           ? 'Çekiliş başka bir oturumda değişti. Güncel bilgileri tekrar yükleyin.'
           : 'Çekiliş başka bir oturumda değişti. Güncel bilgiler yüklendi.';

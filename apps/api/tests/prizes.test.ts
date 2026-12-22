@@ -33,8 +33,14 @@ it('appends prizes, reorders only the full set and freezes them in READY', async
     { id: a, drawOrder: 0 },
     { id: b, drawOrder: 1 },
   ]);
-  for (const prizeIds of [[b], [a, a], [a, randomUUID()]]) {
-    await api.put(`${path}/order`).send({ prizeIds }).expect(400);
+  await api
+    .put(`${path}/order`)
+    .send({ prizeIds: [a, a] })
+    .expect(400);
+  // Another tab added or deleted a prize meanwhile.
+  for (const prizeIds of [[b], [a, randomUUID()]]) {
+    const stale = await api.put(`${path}/order`).send({ prizeIds }).expect(409);
+    expect(stale.body.error.code).toBe('STALE_REVISION');
   }
   const ordered = await api
     .put(`${path}/order`)

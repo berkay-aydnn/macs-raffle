@@ -64,13 +64,13 @@ export function prizesRouter({ db }: Context): Router {
       const scope = eq(prizes.eventId, eventId);
       const existing = await tx.select({ id: prizes.id }).from(prizes).where(scope);
       const present = new Set(existing.map((row) => row.id));
-      if (
-        ids.length !== present.size ||
-        new Set(ids).size !== ids.length ||
-        ids.some((id) => !present.has(id))
-      ) {
+      if (new Set(ids).size !== ids.length)
         throw new AppError('VALIDATION', 'Sıralama her ödülü bir kez içermelidir.');
-      }
+      if (ids.length !== present.size || ids.some((id) => !present.has(id)))
+        throw new AppError(
+          'STALE_REVISION',
+          'Ödüller başka bir sekmede değişti. Güncel hali yüklendi, tekrar deneyin.',
+        );
       if (ids.length) {
         const positions = sql.join(
           ids.map((id, position) => sql`WHEN ${id}::uuid THEN ${position}::int`),
