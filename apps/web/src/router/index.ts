@@ -22,6 +22,12 @@ export const router = createRouter({
       component: () => import('../pages/LoginPage.vue'),
       meta: { public: true, title: 'Giriş' },
     },
+    {
+      path: '/demo',
+      name: 'demo',
+      component: () => import('../pages/DemoPage.vue'),
+      meta: { public: true, bare: true, title: 'Demo' },
+    },
     // DRAFT and READY events: details, participants, prizes, review on one stepper page (?adim=)
     {
       path: '/etkinlik/:id/hazirlik',
@@ -61,7 +67,7 @@ export const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
-  if (to.name === 'presentation') return true;
+  if (to.name === 'presentation' || to.name === 'demo') return true;
   await loadUser();
   if (!to.meta.public && !user.value) return { name: 'login', query: { devam: to.fullPath } };
   if (to.name === 'login' && user.value) return { name: 'home' };

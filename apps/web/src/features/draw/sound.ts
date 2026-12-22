@@ -37,6 +37,9 @@ export function createSound() {
       lastTick = now;
       blip(880, 0.04, 0.04);
     },
+    count(): void {
+      blip(440, 0.18, 0.1);
+    },
     land(): void {
       blip(523.25, 0.7, 0.16);
     },

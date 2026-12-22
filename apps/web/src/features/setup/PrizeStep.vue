@@ -211,6 +211,7 @@ async function removePrize() {
   gap: var(--s2);
 }
 .prize-entry {
+  background: var(--bg);
   padding: var(--s4);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);

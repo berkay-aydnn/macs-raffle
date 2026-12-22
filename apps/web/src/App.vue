@@ -42,7 +42,9 @@ watch(
 
 <style scoped>
 .site-main {
+  display: grid;
   flex: 1;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .skip {

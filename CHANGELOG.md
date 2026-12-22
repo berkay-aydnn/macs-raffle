@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 - 2026-12-22
+
+- Winter event theme: night scene with falling snow, larger winner name, snow burst on the reveal
+- 3-2-1 countdown on the operator and projector screens; new events default to 7 seconds
+- `/demo`: try a draw with made-up names, without an account
+
 ## 1.0.0 - 2026-12-22
 
 - Organizer sign-in, events, participants (single, paste, CSV), prizes and list locking

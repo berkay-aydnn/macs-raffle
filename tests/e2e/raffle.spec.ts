@@ -173,3 +173,21 @@ test('reduced motion shows a calm state and the projector rejects a bad link', a
   await expect(page.getByRole('heading', { name: 'Sunum bağlantısı geçersiz' })).toBeVisible();
   await context.close();
 });
+
+test('anyone can try the demo without an account', async ({ page }) => {
+  const calls: string[] = [];
+  page.on('request', (request) => request.url().includes('/api/') && calls.push(request.url()));
+  await page.goto('/demo');
+  await review(page, 'demo-idle');
+  const winners: string[] = [];
+  for (const button of ['Deneme çekilişi yap', 'Sıradaki ödülü çek', 'Sıradaki ödülü çek']) {
+    await page.getByRole('button', { name: button }).click();
+    await expect(page.locator('p.winner')).toBeVisible();
+    winners.push((await page.locator('p.winner').textContent())!);
+  }
+  expect(new Set(winners).size).toBe(3);
+  await review(page, 'demo-result');
+  await page.getByRole('button', { name: 'Baştan başla' }).click();
+  await expect(page.getByRole('button', { name: 'Deneme çekilişi yap' })).toBeEnabled();
+  expect(calls).toEqual([]);
+});

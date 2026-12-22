@@ -2,16 +2,21 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue';
 import { Maximize } from '@lucide/vue';
 import { maskName, type PresentationState } from '@macs/shared';
+import CountdownDigit from '../features/draw/CountdownDigit.vue';
 import NameReel from '../features/draw/NameReel.vue';
 import WinnerReveal from '../features/draw/WinnerReveal.vue';
 import { prefersReducedMotion } from '../features/draw/motionPreference.ts';
-import { LAND_MS, type DrawUiState } from '../features/draw/timeline.ts';
+import { countdownMs, LAND_MS, type DrawUiState } from '../features/draw/timeline.ts';
+import { useCountdown } from '../features/draw/useCountdown.ts';
+import WinterScene from '../features/winter/WinterScene.vue';
 import { stageStep } from '../features/presentation/polling.ts';
 import { usePresentationPoll } from '../features/presentation/usePresentationPoll.ts';
 import { useProjectorScreen } from '../features/presentation/useProjectorScreen.ts';
 
 const props = defineProps<{ id: string }>();
 const reel = useTemplateRef<InstanceType<typeof NameReel>>('reel');
+const scene = useTemplateRef('scene');
+const { count, run: countDown, stop: stopCount } = useCountdown();
 
 const view = shallowRef<PresentationState | null>(null);
 const stage = ref<DrawUiState>('IDLE');
@@ -24,6 +29,7 @@ let timer = 0;
 
 function show(): void {
   stage.value = 'RESULT';
+  scene.value?.burst();
   const latest = view.value?.latest ?? [];
   announcement.value = `${latest[0]?.prizeName ?? ''} kazananı: ${latest.map((w) => w.name).join(', ')}`;
 }
@@ -40,12 +46,15 @@ async function apply(next: PresentationState): Promise<void> {
   if (step === 'keep') return;
   const current = ++turn;
   window.clearTimeout(timer);
+  stopCount();
 
   if (step === 'spin') {
     spinningKey = next.drawKey;
     calm.value = prefersReducedMotion();
     announcement.value = '';
     stage.value = 'PLAYING';
+    if (calm.value) return;
+    await countDown(countdownMs(next.revealInMs, next.animationMs));
     await nextTick();
     if (current === turn) reel.value?.spin(next.reelNames);
     return;
@@ -87,6 +96,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="screen on-dark" :class="{ still }">
+    <WinterScene ref="scene" fixed />
     <div v-if="invalid" class="center" role="alert">
       <h1>Sunum bağlantısı geçersiz</h1>
       <p class="sub">Bağlantının süresi dolmuş ya da iptal edilmiş olabilir.</p>
@@ -96,12 +106,16 @@ onBeforeUnmount(() => {
     <p v-else-if="!view" class="center sub" role="status">Bağlanılıyor…</p>
 
     <template v-else>
-      <h1 class="event">{{ view.eventName }}</h1>
+      <h1 class="event">
+        <img src="/macs-logo.png" width="72" height="72" alt="" />
+        {{ view.eventName }}
+      </h1>
 
       <div class="middle">
         <template v-if="animating">
           <p class="prize">{{ view.prize?.name }}</p>
           <p v-if="calm" class="big" role="status">Çekiliş yapılıyor</p>
+          <CountdownDigit v-else-if="count" :value="count" />
           <NameReel v-else ref="reel" />
         </template>
         <WinnerReveal
@@ -163,8 +177,13 @@ onBeforeUnmount(() => {
   min-height: 100dvh;
   padding: var(--s5) var(--s4) var(--s8);
   background: var(--navy-900);
+  position: relative;
   color: var(--on-dark);
   text-align: center;
+}
+.screen > :is(.center, .event, .middle, .recent) {
+  position: relative;
+  z-index: 1;
 }
 .still {
   cursor: none;
@@ -175,6 +194,9 @@ onBeforeUnmount(() => {
   margin-block: auto;
 }
 .event {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
   max-width: 100%;
   font-size: clamp(var(--text-lg), 2.6vw, 3rem);
   overflow-wrap: anywhere;
@@ -230,6 +252,7 @@ onBeforeUnmount(() => {
 .offline,
 .full {
   position: fixed;
+  z-index: 1;
   bottom: var(--s4);
 }
 .offline {

@@ -20,6 +20,15 @@ Dedektör 37 dosyada 3 küçük uyarı verdi (iki `reduced-motion`, bir `hover-n
 Uçtan uca test her ana ekranda axe çalıştırır ve altı genişlikte yatay taşmaya bakar: ihlal ve taşma yok. 390 ve
 1440 px görüntüleri elle incelendi.
 
+## 3. tur, kış teması
+
+| Bulgu                                               | Düzeltme                                                |
+| --------------------------------------------------- | ------------------------------------------------------- |
+| Kazanan anı sönüktü, ekranın çoğu boştu             | Ad büyütüldü, tek sıcak renk ona ayrıldı, kar patlaması |
+| Projeksiyon çekilişin başladığını duyurmuyordu      | 3-2-1 geri sayım                                        |
+| Kar taneleri harflerin üstünde noktalama gibi durdu | Orta bölümde soluklaştırıldı                            |
+| Denemek için hesap gerekiyordu                      | `/demo` ve karşılama ekranında örnek çekiliş            |
+
 ## Denetlenmeyenler
 
 Gerçek kullanıcı denemesi, ekran okuyucu, %200 yakınlaştırma, fiziksel cihaz, koyu tema (uygulamada yok).

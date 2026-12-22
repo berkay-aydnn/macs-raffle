@@ -25,7 +25,7 @@ defineProps<{ winners: RevealedWinner[]; prizeName?: string }>();
       <p class="order">
         <span class="num">{{ winners.length }}</span> kazanan
       </p>
-      <ol class="list">
+      <ol class="list" :class="{ few: winners.length <= 4 }">
         <li
           v-for="(winner, index) in winners"
           :key="winner.sequenceNumber"
@@ -62,20 +62,23 @@ defineProps<{ winners: RevealedWinner[]; prizeName?: string }>();
   gap: var(--s3);
 }
 .winner {
-  font-size: min(var(--text-stage), 12cqw);
+  color: var(--warm);
+  font-size: min(var(--text-winner), 11cqw);
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.1;
   overflow-wrap: anywhere;
   text-wrap: balance;
+  text-shadow: 0 0 2.5rem rgb(251 191 36 / 35%);
+  animation: arrive 700ms var(--ease-out) both;
 }
 .winner[data-tier='medium'] {
-  font-size: min(var(--text-stage), 9cqw);
+  font-size: min(var(--text-winner), 8.5cqw);
 }
 .winner[data-tier='long'] {
-  font-size: min(calc(var(--text-stage) * 0.72), 7.5cqw);
+  font-size: min(calc(var(--text-winner) * 0.6), 7cqw);
 }
 .winner[data-tier='huge'] {
-  font-size: min(calc(var(--text-stage) * 0.52), 6cqw);
+  font-size: min(calc(var(--text-winner) * 0.42), 5.5cqw);
 }
 .order,
 .detail {
@@ -86,7 +89,7 @@ defineProps<{ winners: RevealedWinner[]; prizeName?: string }>();
 }
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, 40cqw)), 1fr));
   gap: 0 var(--s6);
   max-height: 55vh;
   overflow-y: auto;
@@ -100,14 +103,22 @@ defineProps<{ winners: RevealedWinner[]; prizeName?: string }>();
   align-items: baseline;
   padding-block: var(--s2);
   border-bottom: 1px solid var(--line-dark);
-  font-size: clamp(var(--text-lg), 2.6cqw, 2.25rem);
+  color: var(--warm);
+  font-size: clamp(var(--text-lg), 3.4cqw, 3rem);
   font-weight: 700;
   line-height: 1.3;
   animation: enter var(--slow) var(--ease-out) both;
 }
+.list.few {
+  grid-template-columns: auto;
+  justify-content: center;
+}
+.list.few li {
+  font-size: clamp(var(--text-xl), 5.2cqw, 5rem);
+}
 .seq {
   min-width: 2.5ch;
-  color: var(--pink);
+  color: var(--accent);
 }
 .name {
   min-width: 0;
@@ -117,6 +128,12 @@ defineProps<{ winners: RevealedWinner[]; prizeName?: string }>();
   display: block;
   font-size: var(--text-sm);
   font-weight: 400;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
 }
 @keyframes enter {
   from {

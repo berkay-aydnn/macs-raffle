@@ -394,6 +394,7 @@ function removeGroup(all: boolean) {
   justify-content: space-between;
 }
 .entry {
+  background: var(--bg);
   padding: var(--s4);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);

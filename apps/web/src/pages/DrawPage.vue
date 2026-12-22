@@ -7,6 +7,7 @@ import {
   ref,
   shallowRef,
   useTemplateRef,
+  watch,
 } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { Copy, MonitorUp, Volume2, VolumeX } from '@lucide/vue';
@@ -19,6 +20,7 @@ import {
   type Winner,
 } from '@macs/shared';
 import AppDialog from '../components/AppDialog.vue';
+import CountdownDigit from '../features/draw/CountdownDigit.vue';
 import NameReel from '../features/draw/NameReel.vue';
 import WinnerReveal from '../features/draw/WinnerReveal.vue';
 import { prefersReducedMotion } from '../features/draw/motionPreference.ts';
@@ -29,7 +31,9 @@ import {
   type PendingDraw,
 } from '../features/draw/pendingDraw.ts';
 import { createSound } from '../features/draw/sound.ts';
-import { revealSchedule, type DrawUiState } from '../features/draw/timeline.ts';
+import { countdownMs, revealSchedule, type DrawUiState } from '../features/draw/timeline.ts';
+import { useCountdown } from '../features/draw/useCountdown.ts';
+import WinterScene from '../features/winter/WinterScene.vue';
 import { api, ApiError } from '../lib/api.ts';
 import { user } from '../lib/session.ts';
 
@@ -55,6 +59,9 @@ const linkBusy = ref(false);
 const soundBusy = ref(false);
 const nextButton = useTemplateRef<HTMLButtonElement>('nextButton');
 const reel = useTemplateRef<InstanceType<typeof NameReel>>('reel');
+const scene = useTemplateRef('scene');
+const countdown = useCountdown();
+const count = countdown.count;
 
 const pending = pendingDraws(props.id, () => window.sessionStorage);
 const sound = createSound();
@@ -104,6 +111,10 @@ const stageProgress = computed(() => {
     batch.value[0]?.prizeId ?? (animating.value ? response.value?.winners[0]?.prizeId : undefined);
   const found = event.value?.prizes.find((p) => p.id === (id ?? event.value?.activePrizeId));
   return found ? `${found.drawn} / ${found.quantity} çekildi` : '';
+});
+
+watch(count, (value) => {
+  if (value && soundOn.value) sound.count();
 });
 
 function later(run: () => void, ms: number): void {
@@ -234,10 +245,12 @@ async function play(result: DrawResponse): Promise<void> {
   calm.value = prefersReducedMotion();
   if (calm.value) return later(reveal, result.revealInMs);
 
+  const revealAt = performance.now() + result.revealInMs;
+  await countdown.run(countdownMs(result.revealInMs, result.event.animationMs));
   await nextTick();
   if (gone || !reel.value) return;
   reel.value.spin(result.reelNames);
-  const { landAfterMs, landMs } = revealSchedule(result.revealInMs);
+  const { landAfterMs, landMs } = revealSchedule(revealAt - performance.now());
   later(async () => {
     await reel.value?.land(result.winners[0]!.name, landMs);
     if (gone || state.value !== 'PLAYING') return;
@@ -251,12 +264,14 @@ function reveal(): void {
   const result = response.value;
   if (!result) return;
   clearTimers();
+  countdown.stop();
   batch.value = [...result.winners].sort((a, b) => a.sequenceNumber - b.sequenceNumber);
   const known = new Set(winners.value.map((w) => w.sequenceNumber));
   winners.value = [...winners.value, ...batch.value.filter((w) => !known.has(w.sequenceNumber))];
   event.value = result.event;
   drawAll.value = false;
   state.value = 'RESULT';
+  scene.value?.burst();
   busy.value = false;
   steadyAt = performance.now() + 500;
   announce();
@@ -425,6 +440,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="stage on-dark">
+    <WinterScene ref="scene" fixed />
     <div class="bar">
       <RouterLink
         class="btn btn-quiet"
@@ -489,6 +505,7 @@ onBeforeUnmount(() => {
 
       <div class="area">
         <p v-if="animating && calm" class="calm" role="status">Çekiliş yapılıyor</p>
+        <CountdownDigit v-else-if="animating && count" :value="count" />
         <NameReel
           v-else-if="animating"
           ref="reel"
@@ -622,8 +639,13 @@ onBeforeUnmount(() => {
   gap: var(--s4);
   min-height: 100dvh;
   padding: var(--s3) var(--s4) var(--s7);
+  position: relative;
   background: var(--navy-900);
   color: var(--on-dark);
+}
+.stage > :not(.scene, dialog) {
+  position: relative;
+  z-index: 1;
 }
 .bar {
   display: flex;
@@ -717,7 +739,7 @@ onBeforeUnmount(() => {
 .count input {
   width: 1.25rem;
   height: 1.25rem;
-  accent-color: var(--pink);
+  accent-color: var(--accent);
 }
 .history {
   width: min(100%, 44rem);

@@ -45,6 +45,16 @@ async function signOut() {
       </div>
       <p v-if="error" class="notice notice-error session-error" role="alert">{{ error }}</p>
     </div>
+    <!-- Snow lying on the ground below the night sky. -->
+    <svg
+      v-if="user"
+      class="drift"
+      viewBox="0 0 1200 24"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path d="M0 14Q90 2 210 12T430 13Q540 3 660 12T900 11Q1010 2 1200 14V24H0Z" />
+    </svg>
   </header>
 </template>
 
@@ -52,6 +62,12 @@ async function signOut() {
 .site-header {
   background: var(--navy-900);
   color: var(--on-dark);
+}
+.drift {
+  display: block;
+  width: 100%;
+  height: 1.25rem;
+  fill: var(--bg-page);
 }
 .header-inner,
 .session {

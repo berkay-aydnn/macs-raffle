@@ -4,6 +4,7 @@ import {
   CRUISE_ROWS_PER_S,
   LAND_MS,
   MIN_LAND_ROWS,
+  countdownMs,
   landingPosition,
   nameTier,
   planLanding,
@@ -90,5 +91,16 @@ describe('names on the strip', () => {
     expect(nameTier('Ada Şen')).toBe('short');
     expect(nameTier('Muhammed İbrahim Çağrı Büyükşahinoğlu Yıldız')).toBe('long');
     expect(nameTier('a'.repeat(120))).toBe('huge');
+  });
+});
+
+describe('countdown', () => {
+  it('fills the time before the reel, also for a screen that joins late', () => {
+    expect(countdownMs(7000, 7000)).toBe(3000);
+    expect(countdownMs(6200, 7000)).toBe(2200);
+    expect(countdownMs(3500, 7000)).toBe(0);
+  });
+  it('leaves short animations to the reel', () => {
+    expect(countdownMs(4000, 4000)).toBe(0);
   });
 });

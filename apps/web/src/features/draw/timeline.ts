@@ -58,6 +58,13 @@ export function revealSchedule(revealInMs: number): { landAfterMs: number; landM
   return { landAfterMs: total - landMs, landMs };
 }
 
+export const COUNTDOWN_MS = 3000;
+/** Part of the wait to spend on "3, 2, 1", leaving at least 3 s of reel. Short animations have none. */
+export function countdownMs(revealInMs: number, animationMs: number): number {
+  if (animationMs < 2 * COUNTDOWN_MS) return 0;
+  return Math.min(COUNTDOWN_MS, Math.max(0, revealInMs - (animationMs - COUNTDOWN_MS)));
+}
+
 export function stripName(
   index: number,
   decoys: readonly string[],

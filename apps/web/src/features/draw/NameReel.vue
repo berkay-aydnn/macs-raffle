@@ -121,8 +121,6 @@ onBeforeUnmount(() => {
     <div v-for="slot in ROWS" :key="slot" ref="rows" class="row">
       <span class="label" />
     </div>
-    <div class="shade shade-top" />
-    <div class="shade shade-bottom" />
   </div>
 </template>
 
@@ -134,6 +132,8 @@ onBeforeUnmount(() => {
   height: calc(var(--row) * 5);
   overflow: hidden;
   container-type: inline-size;
+  /* Fades into the scene behind it. */
+  mask-image: linear-gradient(transparent, #000 38% 62%, transparent);
 }
 .row {
   position: absolute;
@@ -172,7 +172,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 20%;
   border-block: 1px solid var(--line-dark);
-  background: var(--navy-800);
+  background: rgb(125 211 252 / 14%);
 }
 .sweep {
   position: absolute;
@@ -180,23 +180,9 @@ onBeforeUnmount(() => {
   left: 0;
   width: 100%;
   height: 3px;
-  background: var(--pink);
+  background: var(--warm);
   transform: scaleX(0);
   transform-origin: left;
-}
-.shade {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 20%;
-  background: color-mix(in srgb, var(--navy-900) 68%, transparent);
-  pointer-events: none;
-}
-.shade-top {
-  top: 0;
-}
-.shade-bottom {
-  bottom: 0;
 }
 .row:not(.centre) {
   color: var(--on-dark-muted);
@@ -208,7 +194,7 @@ onBeforeUnmount(() => {
   opacity: 0.25;
 }
 .landed .centre .label {
-  color: var(--pink);
+  color: var(--warm);
   animation: emphasis var(--slow) var(--ease-out);
 }
 .landed .sweep {

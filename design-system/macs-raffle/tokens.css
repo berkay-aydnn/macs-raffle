@@ -1,22 +1,26 @@
 /* MACS Çekiliş design tokens. Imported by apps/web/src/styles/base.css: this file IS the theme.
-   Navy, pink, neutrals, radii and font stacks were read from macsclub.com.tr's :root on 2026-12-22. */
+   Winter event theme: colours follow the winter theme of macsclub.com.tr (read on 2026-12-22). */
 :root {
-  --navy-900: #07132b;
-  --navy-800: #0a1a3a;
-  --navy-700: #1a2333;
-  --navy-600: #24365c;
-  --pink: #f2317c; /* accent: fills, large marks, text on navy */
-  --pink-ink: #c4145a; /* accent text on white, 5.6:1 */
+  --navy-900: #0b1d38; /* night */
+  --navy-800: #10284a;
+  --navy-700: #17365f;
+  --navy-600: #24497a;
+  --accent: #7dd3fc; /* ice: marks and text on night */
+  --accent-hot: #bae6fd; /* ice fill of the draw button */
+  --accent-ink: #0369a1; /* ice text on white, 5.9:1 */
+  --warm: #fbbf24; /* the only warm colour, kept for winners and tree lights */
+  --frost: 0 0 1.2rem rgb(125 211 252 / 45%);
 
   --bg: #ffffff;
-  --bg-subtle: #f9fafb;
-  --text: #191919;
-  --text-muted: #4b5563;
-  --line: #e5e7eb;
-  --line-strong: #7b8494; /* control borders, 3:1 */
-  --on-dark: #f5f7fa;
-  --on-dark-muted: #b6c2d4;
-  --line-dark: #2b3d63;
+  --bg-page: #f4f9ff; /* fresh snow */
+  --bg-subtle: #eaf4fd;
+  --text: #13233a;
+  --text-muted: #45566d;
+  --line: #d3e2f0;
+  --line-strong: #6b7f96; /* control borders, 3:1 */
+  --on-dark: #f4f9ff;
+  --on-dark-muted: #c3d5ea;
+  --line-dark: #35598a;
 
   --danger: #b91c1c;
   --danger-bg: #fef2f2;
@@ -35,6 +39,7 @@
   --text-xl: 1.75rem;
   --text-2xl: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
   --text-stage: clamp(2rem, 1rem + 5.5vw, 7rem);
+  --text-winner: clamp(2.5rem, 1rem + 8.5vw, 11rem);
 
   --s1: 0.25rem;
   --s2: 0.5rem;

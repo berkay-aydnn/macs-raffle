@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { asc, desc, eq, sql } from 'drizzle-orm';
-import type { EventStatus } from '@macs/shared';
+import { LIMITS, type EventStatus } from '@macs/shared';
 import { createEventSchema, revisionSchema, updateEventSchema } from '@macs/shared/schemas';
 import type { Context } from '../../context.ts';
 import { events, participants } from '../../database/schema.ts';
@@ -52,7 +52,7 @@ export function eventsRouter(context: Context): Router {
     const event = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(events)
-        .values({ ...input, createdBy: user.id })
+        .values({ ...input, animationMs: LIMITS.animationDefaultMs, createdBy: user.id })
         .returning({ id: events.id });
       await audit(tx, { actorId: user.id, eventId: row!.id, action: 'event.created' });
       return getEventDetail(tx, user, row!.id);

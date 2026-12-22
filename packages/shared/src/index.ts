@@ -12,7 +12,8 @@ export const LIMITS = {
   externalIdLength: 64,
   animationMinMs: 2000,
   animationMaxMs: 10_000,
-  animationDefaultMs: 4000,
+  /** 3 s of countdown and 4 s of reel. */
+  animationDefaultMs: 7000,
 } as const;
 
 export const EVENT_STATUSES = ['DRAFT', 'READY', 'ACTIVE', 'COMPLETED', 'ARCHIVED'] as const;

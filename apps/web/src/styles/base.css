@@ -10,7 +10,7 @@ html {
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--bg-page);
   color: var(--text);
   font: 400 var(--text-md) / 1.55 var(--font-sans);
 }
@@ -49,8 +49,11 @@ select {
   color: inherit;
 }
 :focus-visible {
-  outline: 3px solid var(--pink);
+  outline: 3px solid var(--accent-ink);
   outline-offset: 2px;
+}
+.on-dark :focus-visible {
+  outline-color: var(--accent);
 }
 .num {
   font-family: var(--font-mono);
@@ -117,20 +120,22 @@ select {
   background: var(--danger);
   color: #fff;
 }
-/* The draw button: navy on pink, 5:1. */
+/* The draw button: night on ice, 13:1. */
 .btn-draw {
   min-height: 64px;
   padding-inline: var(--s7);
-  background: var(--pink);
+  background: var(--accent-hot);
   color: var(--navy-900);
   font-size: var(--text-lg);
   font-weight: 800;
+  box-shadow: var(--frost);
 }
 .btn-draw:hover {
-  background: #ff5b9a;
+  background: #fff;
 }
 .on-dark .btn-secondary {
   border-color: var(--on-dark-muted);
+  background: rgb(11 29 56 / 55%);
   color: var(--on-dark);
 }
 .on-dark .btn-secondary:hover,
@@ -199,6 +204,7 @@ select {
   width: min(100% - var(--s6), 52rem);
   margin-inline: auto;
   padding-block: var(--s6) var(--s7);
+  align-content: start;
   overflow-wrap: anywhere;
 }
 .prep-stack {
@@ -220,5 +226,5 @@ select {
   text-align: center;
 }
 .prep-page .btn:active:not(:disabled) {
-  border-color: var(--pink-ink);
+  border-color: var(--accent-ink);
 }

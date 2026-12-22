@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../lib/api.ts';
 import { login } from '../lib/session.ts';
+import WinterScene from '../features/winter/WinterScene.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -50,60 +51,78 @@ async function submit() {
 </script>
 
 <template>
-  <div class="prep-page login prep-stack">
-    <h1>Giriş yap</h1>
-    <form class="prep-stack" :aria-busy="busy" @submit.prevent="submit">
-      <p v-if="error" ref="errorSummary" class="notice notice-error" tabindex="-1" role="alert">
-        {{ error }}
+  <div class="night">
+    <WinterScene />
+    <div class="prep-page login prep-stack">
+      <h1>Giriş yap</h1>
+      <form class="prep-stack" :aria-busy="busy" @submit.prevent="submit">
+        <p v-if="error" ref="errorSummary" class="notice notice-error" tabindex="-1" role="alert">
+          {{ error }}
+        </p>
+        <div class="field">
+          <label for="username">Kullanıcı adı</label>
+          <input
+            id="username"
+            v-model="username"
+            class="input"
+            name="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+            maxlength="64"
+            :aria-invalid="Boolean(fields.username)"
+            :aria-describedby="fields.username ? 'username-error' : undefined"
+          />
+          <span v-if="fields.username" id="username-error" class="field-error">{{
+            fields.username
+          }}</span>
+        </div>
+        <div class="field">
+          <label for="password">Şifre</label>
+          <input
+            id="password"
+            v-model="password"
+            class="input"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            maxlength="256"
+            :aria-invalid="Boolean(fields.password)"
+            :aria-describedby="fields.password ? 'password-error' : undefined"
+          />
+          <span v-if="fields.password" id="password-error" class="field-error">{{
+            fields.password
+          }}</span>
+        </div>
+        <div>
+          <button class="btn btn-primary" type="submit" :disabled="busy">
+            {{ busy ? 'Giriş yapılıyor…' : 'Giriş yap' }}
+          </button>
+        </div>
+      </form>
+      <p class="muted">
+        Yalnız denemek istiyorsanız <RouterLink :to="{ name: 'demo' }">demoyu açın</RouterLink>,
+        hesap gerekmez.
       </p>
-      <div class="field">
-        <label for="username">Kullanıcı adı</label>
-        <input
-          id="username"
-          v-model="username"
-          class="input"
-          name="username"
-          autocomplete="username"
-          autocapitalize="none"
-          spellcheck="false"
-          required
-          maxlength="64"
-          :aria-invalid="Boolean(fields.username)"
-          :aria-describedby="fields.username ? 'username-error' : undefined"
-        />
-        <span v-if="fields.username" id="username-error" class="field-error">{{
-          fields.username
-        }}</span>
-      </div>
-      <div class="field">
-        <label for="password">Şifre</label>
-        <input
-          id="password"
-          v-model="password"
-          class="input"
-          name="password"
-          type="password"
-          autocomplete="current-password"
-          required
-          maxlength="256"
-          :aria-invalid="Boolean(fields.password)"
-          :aria-describedby="fields.password ? 'password-error' : undefined"
-        />
-        <span v-if="fields.password" id="password-error" class="field-error">{{
-          fields.password
-        }}</span>
-      </div>
-      <div>
-        <button class="btn btn-primary" type="submit" :disabled="busy">
-          {{ busy ? 'Giriş yapılıyor…' : 'Giriş yap' }}
-        </button>
-      </div>
-    </form>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.night {
+  position: relative;
+  min-height: 100%;
+  padding: var(--s7) var(--s4) clamp(8rem, 24vh, 14rem);
+  background: var(--navy-900);
+}
 .login {
-  max-width: 27rem;
+  position: relative;
+  z-index: 1;
+  width: min(100%, 27rem);
+  padding: var(--s6) var(--s5);
+  border-radius: var(--radius-card);
+  background: var(--bg);
 }
 </style>

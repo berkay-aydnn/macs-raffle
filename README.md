@@ -5,7 +5,7 @@ listesinden rastgele kazanan seçen web uygulaması.
 
 ![Çekiliş ekranı](docs/media/cekilis.png)
 
-[Sunum ekranının kısa videosu](docs/media/demo.mp4) (örnek adlarla) · [Hazırlık](docs/media/hazirlik.png) ·
+[Hesapsız demo](https://macs-raffle.vercel.app/demo) · [Sunum ekranının kısa videosu](docs/media/demo.mp4) (örnek adlarla) · [Hazırlık](docs/media/hazirlik.png) ·
 [Sonuçlar](docs/media/sonuclar.png) · [Mobil](docs/media/mobil.png)
 
 ## Özellikler

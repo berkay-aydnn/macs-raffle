@@ -327,7 +327,7 @@ async function deleteDraft() {
 }
 .stepper a[aria-current='step'] {
   color: var(--navy-900);
-  border-color: var(--pink-ink);
+  border-color: var(--accent-ink);
   font-weight: 700;
 }
 .summary {
