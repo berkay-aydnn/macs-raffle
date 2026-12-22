@@ -67,16 +67,14 @@ export async function seedEvent(
   for (let i = 0; i < people.length; i += 1000)
     await db.insert(participants).values(people.slice(i, i + 1000));
   if (options.quantities.length > 0)
-    await db
-      .insert(prizes)
-      .values(
-        options.quantities.map((quantity, i) => ({
-          eventId: event!.id,
-          name: `Ödül ${i + 1}`,
-          quantity,
-          drawOrder: i,
-        })),
-      );
+    await db.insert(prizes).values(
+      options.quantities.map((quantity, i) => ({
+        eventId: event!.id,
+        name: `Ödül ${i + 1}`,
+        quantity,
+        drawOrder: i,
+      })),
+    );
   if (options.status === 'READY')
     await db.update(events).set({ status: 'READY' }).where(eq(events.id, event!.id));
   return event!.id;

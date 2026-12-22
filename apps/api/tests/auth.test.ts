@@ -1,0 +1,151 @@
+import { eq } from 'drizzle-orm';
+import request from 'supertest';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { createApp } from '../src/app.ts';
+import { sessions, users } from '../src/database/schema.ts';
+import { hashPassword } from '../src/modules/auth/password.ts';
+import { createTestContext } from './helpers.ts';
+
+let t: Awaited<ReturnType<typeof createTestContext>>;
+const origin = 'http://localhost:5173';
+const password = 'integration-test-password';
+const credentials = { username: 'organizer', password };
+beforeAll(async () => {
+  t = await createTestContext();
+  await t.context.db
+    .insert(users)
+    .values({ ...credentials, role: 'organizer', passwordHash: await hashPassword(password) });
+});
+afterAll(() => t?.close());
+
+it('issues fixed-expiry sessions and removes them on logout', async () => {
+  const api = request(createApp(t.context));
+  const login = await api
+    .post('/api/auth/login')
+    .set('Origin', origin)
+    .send(credentials)
+    .expect(200);
+  const cookie = login.get('Set-Cookie')![0]!;
+  expect(cookie).toMatch(/^macs_raffle=[A-Za-z0-9_-]{43}; Max-Age=43200; Path=\//);
+  expect(cookie).toContain('HttpOnly');
+  expect(cookie).toContain('SameSite=Strict');
+  const [row] = await t.context.db.select().from(sessions);
+  expect(row!.tokenHash).toMatch(/^[a-f0-9]{64}$/);
+  expect(cookie).not.toContain(row!.tokenHash);
+  await api.get('/api/auth/me').set('Cookie', cookie.split(';')[0]!).expect(200, login.body);
+  await api
+    .post('/api/auth/logout')
+    .set('Origin', origin)
+    .set('Cookie', cookie.split(';')[0]!)
+    .expect(204);
+  await api.get('/api/auth/me').set('Cookie', cookie.split(';')[0]!).expect(200, { user: null });
+
+  const second = await api
+    .post('/api/auth/login')
+    .set('Origin', origin)
+    .send(credentials)
+    .expect(200);
+  await t.context.db
+    .update(sessions)
+    .set({ expiresAt: new Date(0) })
+    .where(eq(sessions.userId, login.body.user.id as string));
+  await api
+    .get('/api/auth/me')
+    .set('Cookie', second.get('Set-Cookie')![0]!.split(';')[0]!)
+    .expect(200, { user: null });
+  await api.post('/api/auth/login').set('Origin', origin).send(credentials).expect(200);
+  expect(await t.context.db.select().from(sessions)).toHaveLength(1);
+});
+
+it('enforces origin and JSON type on unsafe requests', async () => {
+  const api = request(createApp(t.context));
+  await api.post('/api/auth/login').send(credentials).expect(403);
+  await api
+    .post('/api/auth/login')
+    .set('Origin', 'https://example.com')
+    .set('Sec-Fetch-Site', 'same-origin')
+    .send(credentials)
+    .expect(403);
+  await api.post('/api/auth/login').set('Origin', origin).type('text').send('invalid').expect(400);
+  const malformed = await api
+    .post('/api/auth/login')
+    .set('Origin', origin)
+    .type('json')
+    .send('{')
+    .expect(400);
+  expect(malformed.body).toMatchObject({
+    error: { code: 'VALIDATION' },
+    requestId: malformed.get('X-Request-Id'),
+  });
+  const oversized = await api
+    .post('/api/auth/login')
+    .set('Origin', origin)
+    .send({ ...credentials, password: 'x'.repeat(102_400) })
+    .expect(413);
+  expect(oversized.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+  await api.post('/api/auth/logout').set('Sec-Fetch-Site', 'same-origin').expect(204);
+  await api
+    .get('/api/unknown')
+    .expect('Cache-Control', 'no-store')
+    .expect('X-Robots-Tag', 'noindex')
+    .expect(404);
+});
+
+it('uses a secure host-only cookie and a strict CSP in production', async () => {
+  const api = request(
+    createApp({
+      ...t.context,
+      config: {
+        ...t.context.config,
+        NODE_ENV: 'production',
+      },
+    }),
+  );
+  const login = await api
+    .post('/api/auth/login')
+    .set('Origin', origin)
+    .send(credentials)
+    .expect(200);
+  const cookie = login.get('Set-Cookie')![0]!;
+  expect(cookie).toMatch(/^__Host-macs_raffle=/);
+  expect(cookie).toContain('Secure');
+  expect(cookie).not.toContain('Domain=');
+  expect(login.get('Strict-Transport-Security')).toBeDefined();
+  expect(login.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+});
+
+it('counts failed logins atomically and applies username and IP limits across apps', async () => {
+  const api = request(createApp(t.context));
+  const wrong = await api
+    .post('/api/auth/login')
+    .set('Origin', origin)
+    .send({ ...credentials, password: 'wrong' })
+    .expect(401);
+  const fail = () =>
+    api
+      .post('/api/auth/login')
+      .set('Origin', origin)
+      .send({ ...credentials, username: 'unknown' });
+  const failures = await Promise.all(Array.from({ length: 10 }, () => fail()));
+  for (const response of failures) {
+    expect(response.status).toBe(401);
+    expect(response.body.error).toEqual(wrong.body.error);
+  }
+  await request(createApp(t.context))
+    .post('/api/auth/login')
+    .set('Origin', origin)
+    .send({ ...credentials, username: 'unknown' })
+    .expect(429);
+  await t.pool.query("UPDATE rate_limits SET hits = 50 WHERE key LIKE 'ip:%'");
+  await api.post('/api/auth/login').set('Origin', origin).send(credentials).expect(429);
+});
+
+it('shares the general limit across app instances', async () => {
+  await t.pool.query(
+    "UPDATE rate_limits SET hits = 300, window_ends_at = now() + interval '1 minute' WHERE key LIKE 'api:%'",
+  );
+  const api = request(createApp(t.context));
+  const limited = await api.get('/api/auth/me').expect(429);
+  expect(limited.body.error.code).toBe('RATE_LIMITED');
+  await api.get('/api/presentation/00000000-0000-0000-0000-000000000001').expect(401);
+});
