@@ -256,6 +256,8 @@ test('anyone can try the demo without an account', async ({ page }) => {
   await page.getByRole('button', { name: 'Kazananları göster' }).click();
   await expect(page.locator('.board dd')).toHaveCount(3);
   await review(page, 'demo-final');
+  // Clicks within half a second of the last one are ignored on purpose.
+  await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Baştan başla' }).click();
   await expect(page.getByRole('button', { name: 'Deneme çekilişi yap' })).toBeEnabled();
   expect(calls).toEqual([]);
