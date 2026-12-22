@@ -4,7 +4,8 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { sessions, users } from '../src/database/schema.ts';
 import { hashPassword } from '../src/modules/auth/password.ts';
-import { createTestContext } from './helpers.ts';
+import { createPresentationLink } from '../src/modules/presentation/service.ts';
+import { createTestContext, seedEvent } from './helpers.ts';
 
 let t: Awaited<ReturnType<typeof createTestContext>>;
 const origin = 'http://localhost:5173';
@@ -158,4 +159,36 @@ it('shares the general limit across app instances', async () => {
   const limited = await api.get('/api/auth/me').expect(429);
   expect(limited.body.error.code).toBe('RATE_LIMITED');
   await api.get('/api/presentation/00000000-0000-0000-0000-000000000001').expect(401);
+});
+
+it('keeps strangers on the same address away from the limits of organizers and projectors', async () => {
+  await t.pool.query('DELETE FROM rate_limits');
+  const api = request(createApp(t.context));
+  const login = await api
+    .post('/api/auth/login')
+    .set('Origin', origin)
+    .send(credentials)
+    .expect(200);
+  const { user } = login.body;
+  const id = await seedEvent(t.context, user, { count: 1, quantities: [1] });
+  const link = await createPresentationLink(t.context, user, id);
+  const me = (cookie = '') => api.get('/api/auth/me').set('Cookie', cookie);
+  const screen = (token = '') =>
+    api.get(`/api/presentation/${id}`).set('Authorization', `Bearer ${token}`);
+  const cookie = login.get('Set-Cookie')![0]!.split(';')[0]!;
+  const token = link.path.split('#t=')[1]!;
+
+  await me().expect(200);
+  await screen().expect(401);
+  await t.pool.query('UPDATE rate_limits SET hits = 5000');
+  await me().expect(429);
+  await me(`macs_raffle=${'A'.repeat(43)}`).expect(429);
+  await screen().expect(429);
+  await screen('A'.repeat(43)).expect(429);
+  await me(cookie).expect(200);
+  await screen(token).expect(200);
+
+  await t.pool.query('UPDATE rate_limits SET hits = 5000');
+  await me(cookie).expect(429);
+  await screen(token).expect(429);
 });

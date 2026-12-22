@@ -3,6 +3,8 @@
 ## Unreleased
 
 - One request without a login, such as `POST /`, no longer ends the server process
+- Someone flooding the site from the hall's shared address can no longer block the organizer or the projector: signed-in
+  users and valid projector links have request limits of their own
 - A database connection lost in the middle of a transaction no longer ends the API process
 
 ## 1.4.0 - 2026-12-22

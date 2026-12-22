@@ -3,6 +3,7 @@
 Types: `packages/shared/src/index.ts`, request schemas: `schemas.ts` next to it. All bodies are JSON. Every event route needs a
 session; only `/api/join`, `/api/health`, `/api/auth` and the token-bound presentation route are public; organizers see only their own events (others answer 404), admins see all.
 Errors: `{ "error": { "code", "message", "fields?" }, "requestId" }`. Messages are Turkish and user-facing.
+Requests are limited per signed-in user or valid projector link, otherwise per IP address; beyond that the answer is 429.
 
 | Route                                                     | Body → response                                     | Rules                                                                                                                                                                     |
 | --------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

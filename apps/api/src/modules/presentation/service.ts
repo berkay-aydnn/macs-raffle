@@ -1,8 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
+import type { Request } from 'express';
 import type { PresentationLink, PresentationState, PresentationWinner, User } from '@macs/shared';
 import { LIMITS, maskName } from '@macs/shared';
 import type { Context } from '../../context.ts';
+import type { Database } from '../../database/client.ts';
 import { events, presentationAccess } from '../../database/schema.ts';
 import { AppError } from '../../shared/http.ts';
 import { randomNames } from '../draws/reel.ts';
@@ -14,6 +16,25 @@ const RECENT_WINNERS = 12;
 const FINAL_WINNERS = 200;
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+/** The row behind a link that still works. */
+const live = (token: string) =>
+  and(
+    eq(presentationAccess.tokenHash, hashToken(token)),
+    isNull(presentationAccess.revokedAt),
+    sql`${presentationAccess.expiresAt} > now()`,
+  );
+
+export const bearerToken = (req: Request): string | undefined =>
+  /^Bearer ([\w-]{43})$/i.exec(req.get('Authorization') ?? '')?.[1];
+
+export async function findLink(db: Database, token?: string): Promise<string | undefined> {
+  if (!token) return;
+  const [link] = await db
+    .select({ id: presentationAccess.id })
+    .from(presentationAccess)
+    .where(live(token));
+  return link?.id;
+}
 
 export async function createPresentationLink(
   context: Context,
@@ -80,14 +101,7 @@ export async function getPresentationState(
         })
         .from(presentationAccess)
         .innerJoin(events, eq(events.id, presentationAccess.eventId))
-        .where(
-          and(
-            eq(presentationAccess.tokenHash, hashToken(token)),
-            eq(presentationAccess.eventId, eventId),
-            isNull(presentationAccess.revokedAt),
-            sql`${presentationAccess.expiresAt} > now()`,
-          ),
-        );
+        .where(and(live(token), eq(presentationAccess.eventId, eventId)));
       if (!event) throw denied();
 
       // Sequence numbers follow the lock order; timestamps could tie.

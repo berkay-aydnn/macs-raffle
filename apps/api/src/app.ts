@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { sql } from 'drizzle-orm';
-import express, { type ErrorRequestHandler } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import express, { type ErrorRequestHandler, type Request } from 'express';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { z } from 'zod';
 import { LIMITS } from '@macs/shared';
@@ -14,6 +14,7 @@ import { drawsRouter } from './modules/draws/router.ts';
 import { eventsRouter } from './modules/events/router.ts';
 import { joinRouter } from './modules/join/router.ts';
 import { presentationRouter } from './modules/presentation/router.ts';
+import { bearerToken, findLink } from './modules/presentation/service.ts';
 import { AppError } from './shared/http.ts';
 
 const notFound = () => new AppError('NOT_FOUND', 'İstenen kaynak bulunamadı.');
@@ -121,11 +122,20 @@ export function createApp(context: Context): express.Express {
     res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     next();
   });
-  const limiter = (limit: number, prefix: string) =>
+  /**
+   * A whole hall can share one address. Callers who prove who they are get a limit of their own, so
+   * nobody on the same network can use up the organizer's or the projector's.
+   */
+  const limiter = (
+    limit: number,
+    prefix: string,
+    caller: (req: Request) => Promise<string | undefined> | string | undefined = () => undefined,
+  ) =>
     rateLimit({
       windowMs: 60_000,
       limit,
       store: rateStore(db, prefix, 60_000),
+      keyGenerator: async (req) => (await caller(req)) ?? ipKeyGenerator(req.ip ?? ''),
       standardHeaders: 'draft-8',
       legacyHeaders: false,
       handler: (_req, _res, next) =>
@@ -133,11 +143,15 @@ export function createApp(context: Context): express.Express {
           new AppError('RATE_LIMITED', 'Çok fazla istek gönderdiniz. Daha sonra tekrar deneyin.'),
         ),
     });
-  const generalLimit = limiter(300, 'api:');
-  // Every screen polls once a second and the whole hall may share one address.
-  const presentationLimit = limiter(1800, 'presentation:');
+  const generalLimit = limiter(300, 'api:', (req) => req.user && `user:${req.user.id}`);
+  // Every screen polls once a second, and several can use the same link.
+  const presentationLimit = limiter(1800, 'presentation:', async (req) => {
+    const link = await findLink(db, bearerToken(req));
+    return link && `link:${link}`;
+  });
   // Everyone at the door may share the campus address, so this only stops a flood.
   const joinLimit = limiter(1200, 'join:');
+  api.use(['/auth', '/events'], loadSession(context));
   api.use((req, res, next) => {
     const limit = /^\/presentation(?:\/|$)/iu.test(req.path)
       ? presentationLimit
@@ -201,7 +215,6 @@ export function createApp(context: Context): express.Express {
   });
   api.use('/presentation', presentationRouter(context));
   api.use('/join', joinRouter(context));
-  api.use(['/auth', '/events'], loadSession(context));
   api.use('/auth', authRouter(context));
   api.use('/events', eventsRouter(context), drawsRouter(context));
   api.use(() => {
