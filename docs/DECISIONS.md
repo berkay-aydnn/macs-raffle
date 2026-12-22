@@ -14,6 +14,7 @@
 | Polling (1 sn)                            | Vercel'de de çalışır, kopmada kendini toparlar                                          | SSE, WebSocket                                           |
 | Çoklu kazanan sırayla çekilir             | Salon tek isme odaklanır; her çekiliş ayrı kaydedildiği için yarıda kalsa da tutarlıdır | Yan yana makaralar, hepsini birden açıklama              |
 | `reveal_at` ayrı tabloda                  | Sonuç satırı hiç değişmez, yenilenen sayfa sonucu hemen gösterebilir                    | Sonucu geç kaydetmek (veri kaybı riski)                  |
+| Yarım kalan çekiliş yeni tıklama ister    | Geri alınamaz bir seçim, sayfa açılınca salonun önünde kendiliğinden başlamamalı        | Otomatik tekrar                                          |
 | Ödül miktarı = kazanan sayısı             | Aynı bilgiyi iki kez sormamak                                                           | İki ayrı alan                                            |
 | Ödülsüz çekiliş = "Kazanan" adlı tek ödül | Motor tek yol izler                                                                     | Ayrı akış                                                |
 | Tamamlama elle                            | Son kazanan sunumda görünmeden durum değişmez                                           | Otomatik                                                 |

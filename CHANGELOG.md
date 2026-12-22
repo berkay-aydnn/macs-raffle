@@ -8,7 +8,9 @@
 - Login attempts are counted before the password is checked, so guesses sent together cannot pass the limit
 - The large body of a list upload is read only after the session check; before, a tiny compressed request from anyone could
   make the server unpack 12 MB
-- The closing screen fits long winner lists
+- A draw that never reached the server no longer starts by itself when the page is reloaded or after signing in again: the
+  page says that nobody was picked and waits for a click
+- The closing screen fits long winner lists and also names winners drawn on another device
 - A series of draws keeps its pace while the organizer looks at another tab
 - "Sunum ekranını aç" and "Bağlantıyı kopyala" create a new link each time, so a revoked or expired one is never handed out
 - When a session ends in an open tab, the preparation page and the raffle list also lead to the login page and back

@@ -183,6 +183,24 @@ function showPending(data: ResultsResponse): void {
   settle();
 }
 
+/** All winners except those of a draw that is not revealed yet. */
+function announced({ winners, pendingRequestId }: ResultsResponse): Winner[] {
+  if (!pendingRequestId) return winners;
+  const hidden = new Set(latestBatch(winners, pendingRequestId));
+  return winners.filter((w) => !hidden.has(w));
+}
+
+/** The answer to a draw or a setting counts the winners drawn on another device, but does not name them. */
+async function catchUp(): Promise<void> {
+  if (event.value?.winnerCount === winners.value.length) return;
+  try {
+    const data = await api<ResultsResponse>(`${base}/results`);
+    if (!gone && !animating.value) winners.value = announced(data);
+  } catch {
+    /* the closing screen asks again */
+  }
+}
+
 /** After a refused or lost request: show where the event really stands. */
 async function refresh(): Promise<void> {
   const data = await api<ResultsResponse>(`${base}/results`);
@@ -197,14 +215,18 @@ async function load(): Promise<void> {
     if (gone) return;
     if (!applyResults(data)) return showPending(data);
     const unfinished = pending.load();
-    if (unfinished) {
+    if (unfinished && unfinished.body.revision !== data.event.revision) {
       // Its winners stay out of the list until the answer to the same request reveals them.
-      if (data.pendingRequestId) {
-        const hidden = new Set(latestBatch(data.winners, data.pendingRequestId));
-        winners.value = data.winners.filter((w) => !hidden.has(w));
-      }
-      await send(unfinished);
-    } else showPending(data);
+      winners.value = announced(data);
+      return await send(unfinished);
+    }
+    if (unfinished) {
+      // Every draw raises the revision, so this one was never made. It must not start without a click.
+      pending.clear();
+      message.value =
+        'Yarım kalan çekiliş yapılmadı, kimse seçilmedi. Hazır olduğunuzda yeniden başlatın.';
+    }
+    showPending(data);
   } catch (error) {
     loadError.value = error instanceof ApiError ? error.message : 'Etkinlik yüklenemedi.';
   }
@@ -307,6 +329,7 @@ function reveal(): void {
   const known = new Set(winners.value.map((w) => w.sequenceNumber));
   winners.value = [...winners.value, ...batch.value.filter((w) => !known.has(w.sequenceNumber))];
   event.value = result.event;
+  void catchUp();
   drawAll.value = false;
   state.value = 'RESULT';
   scene.value?.burst();
@@ -375,6 +398,8 @@ async function complete(): Promise<void> {
     });
     event.value = data.event;
     scene.value?.burst();
+    // Someone may have drawn on another device, even a moment ago. A short list must not pass for the final one.
+    if (data.event.winnerCount !== winners.value.length) await load();
     announcement.value = `Kazananlar: ${history.value.map((w) => w.name).join(', ')}`;
     await nextTick();
     title.value?.focus();
@@ -403,7 +428,9 @@ async function toggleSound(): Promise<void> {
       body: { soundEnabled: enabled },
     });
     // Keep the counters on screen as they are while a result is still hidden.
-    if (!busy.value) event.value = data.event;
+    if (busy.value) return;
+    event.value = data.event;
+    void catchUp();
   } catch (error) {
     message.value = error instanceof ApiError ? error.message : 'Ses ayarı kaydedilemedi.';
   } finally {

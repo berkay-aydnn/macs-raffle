@@ -264,6 +264,106 @@ test('an ended session leads to the login page and back', async ({ page, context
   await expect(page).toHaveURL(/admin\/giris$/);
 });
 
+test('the draw page never draws without a click and lists winners drawn elsewhere', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/admin');
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Çekilişler', exact: true })).toBeVisible();
+  const id = await page.evaluate(async () => {
+    const send = async (path: string, body: object, method = 'POST') => {
+      const response = await fetch(`/api/events${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      return response.json();
+    };
+    const { event } = await send('', { name: 'Kopan bağlantı' });
+    const path = `/${event.id}`;
+    await send(`${path}/participants/import`, { text: 'Ali Can\nEce Kaya\nIşık Şen\nCan Arı' });
+    for (const name of ['Kitap', 'Termos', 'Defter', 'Kalem'])
+      await send(`${path}/prizes`, { name, quantity: 1 });
+    await send(path, { animationMs: 2000 }, 'PATCH');
+    const closed = await send(`${path}/registration`, { open: false });
+    await send(`${path}/lock`, { revision: closed.event.revision });
+    return event.id as string;
+  });
+  const drawn = () =>
+    page.evaluate(
+      async (id) =>
+        ((await (await fetch(`/api/events/${id}/results`)).json()) as Results).winners.length,
+      id,
+    );
+  const winner = page.locator('p.winner');
+  const start = page.getByRole('button', { name: 'Çekilişi başlat' });
+  await page.goto(`/admin/etkinlik/${id}/cekilis`);
+
+  // The request never arrives. Loading the page again must not start the draw in front of the hall.
+  await expect(start).toBeEnabled();
+  await context.setOffline(true);
+  await start.click();
+  await expect(page.getByText('Sunucuya ulaşılamadı')).toBeVisible();
+  await context.setOffline(false);
+  await page.reload();
+  await expect(page.getByText('Yarım kalan çekiliş yapılmadı')).toBeVisible();
+  await expect(start).toBeEnabled();
+  expect(await drawn()).toBe(0);
+
+  // The answer gets lost: loading the page again shows the winner that was drawn, and draws nobody else.
+  await page.route(
+    '**/draw',
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await start.click();
+  await expect(page.getByText('Sunucuya ulaşılamadı')).toBeVisible();
+  await page.reload();
+  await expect(winner).toBeVisible();
+  expect(await drawn()).toBe(1);
+
+  // A link that another tab has revoked is not handed out again.
+  const open = async () => {
+    const popup = context.waitForEvent('page');
+    await page.getByRole('button', { name: 'Sunum ekranını aç' }).click();
+    return popup;
+  };
+  await expect((await open()).locator('p.winner')).toBeVisible();
+  await page.evaluate(
+    (id) => fetch(`/api/events/${id}/presentation-access`, { method: 'DELETE' }),
+    id,
+  );
+  await expect((await open()).locator('p.winner')).toBeVisible();
+
+  // Someone draws the second prize on a phone. Changing the sound brings this page up to date.
+  const phone = await context.newPage();
+  await phone.goto(page.url());
+  await phone.getByRole('button', { name: 'Çekilişi başlat' }).click();
+  await expect(phone.locator('p.winner')).toBeVisible();
+  await page.getByRole('button', { name: 'Ses kapalı' }).click();
+  await expect(page.getByRole('button', { name: 'Ses açık' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sıradaki çekiliş' }).click();
+  // A click right after the last one is ignored on purpose.
+  await page.waitForTimeout(500);
+  await start.click();
+  await expect(winner).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sıradaki çekiliş' })).toBeEnabled();
+
+  // The phone draws the last prize, and this page asks for the winners before that name is revealed.
+  await phone.reload();
+  const answer = phone.waitForResponse('**/draw');
+  await phone.getByRole('button', { name: 'Çekilişi başlat' }).click();
+  await answer;
+  await page.getByRole('button', { name: 'Ses açık' }).click();
+  await page.getByRole('button', { name: 'Kazananları göster' }).click();
+  await expect(page.locator('.board dd')).toHaveCount(4);
+});
+
 test('reduced motion shows a calm state and the projector rejects a bad link', async ({
   browser,
 }) => {

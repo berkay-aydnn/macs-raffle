@@ -25,6 +25,7 @@ Hazırlık tek sayfada üç adımdır (`?adim=`). Her değişiklik anında kayde
 | CSV'de hatalı satır               | Önizlemede satır numarası ve neden; geçerliler yine eklenebilir    |
 | Aynı ad, eksik numara             | "Farklı kişiler", numara ekle ya da kaldır; çözülmeden kilitlenmez |
 | Çekilişte bağlantı koptu          | "Tekrar dene" aynı istek anahtarını yollar, ikinci kazanan oluşmaz |
+| Yarım kalan çekiliş, sayfa açıldı | Yapıldıysa sonucu gösterilir, yapılmadıysa yeni tıklama beklenir   |
 | Animasyonda sayfa yenilendi       | Kayıtlı sonuç gösterilir                                           |
 | Başka sekmede değişiklik          | Güncel hali yüklenir, kullanıcıya söylenir                         |
 | Oturum bitti                      | Giriş sayfası açılır, girişten sonra aynı sayfaya dönülür          |

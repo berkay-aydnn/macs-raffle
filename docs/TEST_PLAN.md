@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
 | Birim           | Vitest                               | Seçim, CSV, ad normalizasyonu, makara zamanlaması, tekrar deneme                                       |
 | Entegrasyon     | Vitest, Supertest, gerçek PostgreSQL | Oturum, yetki, QR kaydı (200 eşzamanlı telefon), içe aktarma, kilit, çekiliş, eşzamanlılık, sunum, CSV |
-| Uçtan uca       | Playwright                           | QR kaydından CSV'ye tüm akış, yenileme, çift tıklama, biten oturum, sunum                              |
+| Uçtan uca       | Playwright                           | QR kaydından CSV'ye tüm akış, yenileme, çift tıklama, kopan bağlantı, biten oturum, sunum              |
 | Erişilebilirlik | axe                                  | Her ana ekran, WCAG 2.2 A ve AA etiketleri                                                             |
 | Duyarlı görünüm | Playwright                           | 360, 390, 768, 1024, 1440, 1920 px'te yatay taşma                                                      |
 
