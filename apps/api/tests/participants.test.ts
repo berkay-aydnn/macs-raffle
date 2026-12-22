@@ -78,6 +78,39 @@ it('previews, imports, reports duplicates and resolves Turkish same-name issues'
   await api.post(`${path}/bulk-delete`).send({ all: true, revision: 4 }).expect(200);
 });
 
+it('refuses numbers spoiled by Excel and numbers inside a name, and reads a dash as none', async () => {
+  const { api, path } = await setup();
+  const text = [
+    'Ad Soyad;Öğrenci No',
+    'Ayşe Demir;1,5122E+11',
+    'Ece Kaya;1.5122E+11',
+    'Selin Ay 151220201005;',
+    'Can Arı;-',
+    'Can Arı;-',
+  ].join('\n');
+  const report = (await api.post(`${path}/import`).send({ text }).expect(200)).body;
+  expect(report).toMatchObject({
+    added: 2,
+    duplicates: [],
+    ambiguousNames: ['Can Arı'],
+    errors: [
+      { line: 2, message: expect.stringContaining('Excel') },
+      { line: 3, message: expect.stringContaining('Excel') },
+      { line: 4, message: expect.stringContaining('Adın içinde numara var') },
+    ],
+    preview: [
+      { name: 'Can Arı', externalId: null },
+      { name: 'Can Arı', externalId: null },
+    ],
+  });
+  // The same person twice in a numbered list is asked about, as in a plain one.
+  const list = await api
+    .post(`${path}/import`)
+    .send({ text: '1. Ali Yılmaz\n2. Veli Can\n3. Ali Yılmaz', dryRun: true })
+    .expect(200);
+  expect(list.body.ambiguousNames).toContain('Ali Yılmaz');
+});
+
 it('asks again when someone joins a confirmed group of namesakes', async () => {
   const { api, path } = await setup();
   const open = async () =>

@@ -26,6 +26,9 @@ export async function reopenNames(tx: Tx, eventId: string, names: string[]): Pro
     );
 }
 
+/** Excel shows a long number as 1,5122E+11 and writes it to the CSV like that: its digits are gone. */
+const SHORTENED_NUMBER = /^\d(?:[.,]\d+)?E\+\d+$/iu;
+
 export async function importParticipants(
   tx: Tx,
   eventId: string,
@@ -83,7 +86,10 @@ export async function importParticipants(
       continue;
     }
     const { line, raw, name } = row;
-    const externalId = row.externalId === null ? null : cleanNumber(row.externalId);
+    // A dash or a dot in the number column stands for “none”.
+    const externalId = /[\p{L}\p{N}]/u.test(row.externalId ?? '')
+      ? cleanNumber(row.externalId!)
+      : null;
     const normalizedName = normalizeName(name);
     const knownName = externalId === null ? undefined : ids.get(externalId);
     let message: string;
@@ -94,6 +100,12 @@ export async function importParticipants(
       raw.includes('\0')
     ) {
       message = 'Ad veya numara geçersiz.';
+    } else if (externalId !== null && SHORTENED_NUMBER.test(externalId)) {
+      message =
+        'Excel bu numarayı kısaltmış. Asıl dosyada sütunu ondalıksız “Sayı” biçimine alıp CSV’yi yeniden kaydedin.';
+    } else if (/\d{5}/u.test(name)) {
+      // It would be shown to the hall as part of the name.
+      message = 'Adın içinde numara var. Numarayı CSV dosyasında ayrı bir sütuna yazın.';
     } else if (knownName === normalizedName) {
       report.duplicates.push({ line, name, externalId });
       continue;

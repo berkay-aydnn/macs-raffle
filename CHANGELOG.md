@@ -8,6 +8,8 @@
 - Login attempts are counted before the password is checked, so guesses sent together cannot pass the limit
 - The large body of a list upload is read only after the session check; before, a tiny compressed request from anyone could
   make the server unpack 12 MB
+- CSV import prefers the "Öğrenci No" column to a "No" or "ID" column, drops the numbering of a pasted list, and refuses
+  names with a number inside and numbers that Excel has turned into 1,52E+11
 - A database connection lost in the middle of a transaction no longer ends the API process
 - Migration 0003 closes gaps in the database guards: people and prizes cannot move to another event, a started event cannot
   go back to preparation, and results cannot be truncated

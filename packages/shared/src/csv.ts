@@ -64,30 +64,41 @@ const headerKey = (cell: string) =>
     .replace(/\p{M}/gu, '')
     .replace(/[^\p{L}\p{N}]+/gu, '');
 
+/** Clearest first: in many lists “No” or “ID” is only the row number, beside a real “Öğrenci No”. */
+const ID_HEADERS = [
+  'ogrencino',
+  'ogrencinumarasi',
+  'okulno',
+  'okulnumarasi',
+  'participantid',
+  'externalid',
+  'externalparticipantid',
+  'numara',
+  'no',
+  'id',
+];
+const FULL_NAME_HEADERS = ['adsoyad', 'adisoyadi', 'isimsoyisim', 'fullname'];
+const NAME_HEADERS = [...FULL_NAME_HEADERS, 'ad', 'adi', 'isim', 'name'];
+const SURNAME_HEADERS = ['soyad', 'soyadi', 'soyisim'];
+
 function header(cells: string[]) {
   const keys = cells.map(headerKey);
-  const id = keys.findIndex((key) =>
-    [
-      'id',
-      'participantid',
-      'externalid',
-      'externalparticipantid',
-      'no',
-      'numara',
-      'ogrencino',
-      'ogrencinumarasi',
-      'okulno',
-      'okulnumarasi',
-    ].includes(key),
-  );
-  const first = keys.findIndex((key) =>
-    ['name', 'fullname', 'adsoyad', 'adisoyadi', 'isimsoyisim', 'isim', 'ad', 'adi'].includes(key),
-  );
+  const column = (names: string[]) => {
+    const found = names.find((name) => keys.includes(name));
+    return found === undefined ? -1 : keys.indexOf(found);
+  };
+  const id = column(ID_HEADERS);
+  const first = column(NAME_HEADERS);
   if (first < 0) return;
-  const last = keys.findIndex((key) => ['soyad', 'soyadi', 'soyisim'].includes(key));
+  // Beside a full name, a surname column would only repeat it.
+  const last = FULL_NAME_HEADERS.includes(keys[first]!) ? -1 : column(SURNAME_HEADERS);
   const ignored = cells.filter((cell, i) => cell && ![id, first, last].includes(i));
   return { id, first, last, ignored, size: cells.length };
 }
+
+/** “1. Ali”, “2) Ece”, “• Can”: numbered lists from a chat or a document. Chats add invisible characters (Cf). */
+const LIST_MARKER = /^\p{Cf}*(?:\d{1,4}\s*[.):–-]+|[•●▪◦*–-])[\s\p{Cf}]*(?=\p{L})/u;
+const LIST_NUMBER = /^\d{1,4}\s*[.):–-]+$/u;
 
 export type ParticipantImportRow =
   | { line: number; raw: string; name: string; externalId: string | null }
@@ -130,13 +141,17 @@ export function* parseParticipantCsv(input: string): Generator<ParticipantImport
       yield {
         line,
         raw,
-        name: cleanText([cells[layout.first], cells[layout.last]].join(' ')),
+        name: cleanText([cells[layout.first], cells[layout.last]].join(' ')).replace(
+          LIST_MARKER,
+          '',
+        ),
         externalId: cells[layout.id] || null,
       };
     } else if (!layout && cells.length === 1) {
-      yield { line, raw, name: cells[0]!, externalId: null };
+      yield { line, raw, name: cells[0]!.replace(LIST_MARKER, ''), externalId: null };
     } else if (!layout && cells.length === 2 && /\p{Nd}/u.test(cells[0]!)) {
-      yield { line, raw, name: cells[1]!, externalId: cells[0]! };
+      const externalId = LIST_NUMBER.test(cells[0]!) ? null : cells[0]!;
+      yield { line, raw, name: cells[1]!, externalId };
     } else {
       yield { line, raw, message: 'Ad ve numara sütunlarını kontrol edin.' };
     }
