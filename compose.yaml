@@ -1,0 +1,56 @@
+name: macs-raffle
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: raffle
+      POSTGRES_DB: raffle
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: ['db:/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U raffle -d raffle']
+      interval: 5s
+      retries: 12
+
+  migrate:
+    build: .
+    image: macs-raffle:${RELEASE:-latest}
+    command: ['node', 'dist/migrate.js']
+    environment: &api-env
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://raffle:${POSTGRES_PASSWORD}@db:5432/raffle
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      APP_URL: ${APP_URL:?set APP_URL in .env}
+      TRUST_PROXY: 1
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    image: macs-raffle:${RELEASE:-latest}
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # Loopback only: an existing nginx/Plesk on the host can proxy to it.
+    ports: ['127.0.0.1:${APP_PORT:-3000}:3000']
+    logging: &logs
+      driver: json-file
+      options: { max-size: 10m, max-file: '5' }
+
+  # Only on a server where ports 80/443 are free: docker compose --profile caddy up -d
+  caddy:
+    image: caddy:2-alpine
+    profiles: [caddy]
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-cekilis.macsclub.com.tr}
+    ports: ['80:80', '443:443']
+    volumes: ['./deploy/Caddyfile:/etc/caddy/Caddyfile:ro', 'caddy:/data']
+    depends_on: [app]
+    logging: *logs
+
+volumes:
+  db:
+  caddy:
