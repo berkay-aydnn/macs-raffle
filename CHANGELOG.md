@@ -8,6 +8,7 @@
 - Login attempts are counted before the password is checked, so guesses sent together cannot pass the limit
 - The large body of a list upload is read only after the session check; before, a tiny compressed request from anyone could
   make the server unpack 12 MB
+- Adding or editing a participant with a number that is already used says whose it is
 - CSV import prefers the "Öğrenci No" column to a "No" or "ID" column, drops the numbering of a pasted list, and refuses
   names with a number inside and numbers that Excel has turned into 1,52E+11
 - A database connection lost in the middle of a transaction no longer ends the API process

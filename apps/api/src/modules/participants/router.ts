@@ -41,6 +41,24 @@ function participantInput(body: unknown) {
   return { displayName, externalId, normalizedName: normalizeName(displayName) };
 }
 
+/** The unique index refuses it as well, but cannot say whose number it is. */
+async function requireFreeNumber(
+  tx: Tx,
+  eventId: string,
+  externalId: string | null,
+  self?: string,
+): Promise<void> {
+  if (externalId === null) return;
+  const [owner] = await tx
+    .select({ id: participants.id, name: participants.displayName })
+    .from(participants)
+    .where(and(eq(participants.eventId, eventId), eq(participants.externalId, externalId)));
+  if (owner && owner.id !== self)
+    throw new AppError('CONFLICT', 'Bu numarayla zaten kayıt var.', {
+      externalId: `Bu numara “${owner.name}” adına kayıtlı.`,
+    });
+}
+
 export function participantsRouter({ db }: Context): Router {
   const router = Router({ mergeParams: true });
 
@@ -133,6 +151,7 @@ export function participantsRouter({ db }: Context): Router {
           .where(eq(participants.eventId, eventId));
         if (row!.total >= LIMITS.participantsPerEvent)
           throw new AppError('CONFLICT', 'Katılımcı sınırına ulaşıldı.');
+        await requireFreeNumber(tx, eventId, input.externalId);
         await reopenNames(tx, eventId, [input.normalizedName]);
         await tx.insert(participants).values({ eventId, ...input });
         return {};
@@ -218,10 +237,11 @@ export function participantsRouter({ db }: Context): Router {
         eq(participants.id, String(req.params.participantId)),
       );
       const [current] = await tx
-        .select({ normalizedName: participants.normalizedName })
+        .select({ id: participants.id, normalizedName: participants.normalizedName })
         .from(participants)
         .where(target);
       if (!current) throw missing();
+      await requireFreeNumber(tx, eventId, input.externalId, current.id);
       const renamed = current.normalizedName !== input.normalizedName;
       if (renamed) await reopenNames(tx, eventId, [input.normalizedName]);
       await tx

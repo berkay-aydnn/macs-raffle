@@ -155,6 +155,24 @@ it('asks again when someone joins a confirmed group of namesakes', async () => {
   expect(await open()).toBe(5);
 });
 
+it('says whose number it is when a number is used twice', async () => {
+  const { api, path } = await setup();
+  await api.post(path).send({ name: 'Ayşe Demir', externalId: '152120' }).expect(201);
+  await api.post(path).send({ name: 'Veli Can', externalId: '152121' }).expect(201);
+  const { items } = (await api.get(path).expect(200)).body as { items: { id: string }[] };
+  const used = {
+    code: 'CONFLICT',
+    fields: { externalId: 'Bu numara “Ayşe Demir” adına kayıtlı.' },
+  };
+  const added = await api.post(path).send({ name: 'Ece Kaya', externalId: '152 120' }).expect(409);
+  expect(added.body.error).toMatchObject(used);
+  const veli = `${path}/${items[1]!.id}`;
+  const edited = await api.patch(veli).send({ name: 'Veli Can', externalId: '152120' }).expect(409);
+  expect(edited.body.error).toMatchObject(used);
+  // Keeping one's own number is not a conflict.
+  await api.patch(veli).send({ name: 'Veli Cansu', externalId: '152121' }).expect(200);
+});
+
 it('imports 10,000 rows and returns a paginated list', async () => {
   const { api, path } = await setup();
   const text = Array.from(
