@@ -22,8 +22,14 @@ interface Options {
 /** `path` starts after /api, e.g. api('/events'). Throws ApiError with a Turkish message. */
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const { method = 'GET', body, headers, signal, timeoutMs = 20_000 } = options;
-  const timeout = AbortSignal.timeout(timeoutMs);
+  // Not AbortSignal.any and .timeout: iPhones before iOS 17.4 and Chrome before 116 lack them.
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const timer = window.setTimeout(abort, timeoutMs);
+  if (signal?.aborted) abort();
+  else signal?.addEventListener('abort', abort);
   let response: Response;
+  let data: unknown;
   try {
     response = await fetch(`/api${path}`, {
       method,
@@ -33,8 +39,9 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
         ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: controller.signal,
     });
+    if (response.status !== 204) data = await response.json().catch(() => null);
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError(
@@ -42,9 +49,10 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
       'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
       0,
     );
+  } finally {
+    window.clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   }
-  if (response.status === 204) return undefined as T;
-  const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error = (data as ApiErrorBody | null)?.error;
     throw new ApiError(

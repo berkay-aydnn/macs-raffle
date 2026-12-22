@@ -13,6 +13,7 @@
   names with a number inside and numbers that Excel has turned into 1,52E+11
 - Student numbers in the results CSV stay text in spreadsheets, with their leading zeros
 - Deleting or sorting something that changed in another tab loads the current state instead of repeating the error
+- The site works on phones and computers whose browsers are a few years old (checked with Chromium 109)
 - A database connection lost in the middle of a transaction no longer ends the API process
 - Migration 0003 closes gaps in the database guards: people and prizes cannot move to another event, a started event cannot
   go back to preparation, and results cannot be truncated

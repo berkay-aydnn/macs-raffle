@@ -3,6 +3,7 @@ import { SAMPLE_PREFIX, type EventDetail, type ParticipantPage } from '@macs/sha
 import { ref } from 'vue';
 import { api } from '../../lib/api.ts';
 import { DEMO_NAMES } from '../demo/sample.ts';
+import { newKey } from '../draw/pendingDraw.ts';
 import { shuffled } from '../draw/timeline.ts';
 import { useFormError, type ChangeEvent, type ImportParticipants } from './setup.ts';
 
@@ -36,7 +37,7 @@ const add = () =>
   run(async () => {
     const parts = DEMO_NAMES.map((name) => name.split(' '));
     const last = shuffled(parts.map((part) => part[1]!));
-    const batch = crypto.randomUUID().slice(0, 4).toUpperCase();
+    const batch = newKey().slice(0, 4).toUpperCase();
     const lines = shuffled(parts.map((part) => part[0]!))
       .slice(0, COUNT)
       .map((first, i) => `${SAMPLE_PREFIX}${batch}-${i + 1};${first} ${last[i]}`);
