@@ -7,17 +7,26 @@ import { byPrize, type ListedWinner } from './winners.ts';
 const props = defineProps<{ winners: ListedWinner[] }>();
 const groups = computed(() => byPrize(props.winners));
 
-/** Text lines that fit a screen; a card's padding costs about half a line. Beyond that, columns of plain lists. */
-const LINES = 18;
-const lines = computed(() => props.winners.length + groups.value.length * 0.6);
-const columns = computed(() => Math.min(4, Math.ceil(lines.value / LINES) || 1));
+/**
+ * Text lines that fit a 1280 x 720 projector. On a card the prize stands beside its winners and costs about
+ * half a line; in the columns of plain lists, for longer results, it has a line and a gap of its own.
+ */
+const CARD_LINES = 16;
+const COLUMN_LINES = 13;
+const layout = computed(() => {
+  const cards = props.winners.length + groups.value.length * 0.6;
+  if (cards <= CARD_LINES) return { columns: 1, lines: cards };
+  const lines = props.winners.length + groups.value.length * 1.5;
+  const columns = Math.min(4, Math.max(2, Math.ceil(lines / COLUMN_LINES)));
+  return { columns, lines: lines / columns };
+});
 </script>
 
 <template>
   <div
     class="board"
-    :class="{ wide: columns > 1 }"
-    :style="{ '--lines': Math.max(lines / columns, 5), '--columns': columns }"
+    :class="{ wide: layout.columns > 1 }"
+    :style="{ '--lines': Math.max(layout.lines, 5), '--columns': layout.columns }"
   >
     <h2>{{ winners.length === 1 ? 'Kazanan' : 'Kazananlar' }}</h2>
     <p v-if="!winners.length" class="none">Kazanan seçilmedi.</p>
@@ -26,7 +35,7 @@ const columns = computed(() => Math.min(4, Math.ceil(lines.value / LINES) || 1))
         v-for="(group, index) in groups"
         :key="group.prize"
         class="card"
-        :class="{ long: group.winners.length > 8 }"
+        :class="{ long: group.winners.length > 4 }"
         :style="{ animationDelay: `${Math.min(index, 8) * 250}ms` }"
       >
         <dt>
@@ -144,6 +153,12 @@ dd {
     border: 0;
     background: none;
     break-inside: avoid;
+    animation: none;
+  }
+  /* Chrome shows a card that is split between columns only after every animation has ended, so its lines enter instead. */
+  .wide :is(dt, dd) {
+    animation: enter 600ms var(--ease-out) both;
+    animation-delay: inherit;
   }
   .wide .long {
     break-inside: auto;
@@ -152,6 +167,7 @@ dd {
     justify-content: start;
     font-size: var(--text-lg);
     break-inside: avoid;
+    break-after: avoid;
   }
   .wide dd {
     break-inside: avoid;
