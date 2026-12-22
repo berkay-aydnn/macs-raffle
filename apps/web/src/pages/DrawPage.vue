@@ -417,13 +417,14 @@ async function createLink(): Promise<string> {
   return link.value;
 }
 
+/** A new link for every click: an older one may have expired or been revoked in another tab. */
 async function openPresentation(): Promise<void> {
   // Opened inside the click so popup blockers allow it; the opener is cut before navigating.
   const target = window.open('', '_blank');
   if (target) target.opener = null;
   linkBusy.value = true;
   try {
-    const url = link.value || (await createLink());
+    const url = await createLink();
     if (target) {
       target.location.replace(url);
       linkNote.value = '';
@@ -441,7 +442,7 @@ async function openPresentation(): Promise<void> {
 async function copyLink(): Promise<void> {
   linkBusy.value = true;
   try {
-    const url = link.value || (await createLink());
+    const url = await createLink();
     try {
       await navigator.clipboard.writeText(url);
       linkNote.value = 'Bağlantı kopyalandı. 24 saat geçerli.';

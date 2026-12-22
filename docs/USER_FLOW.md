@@ -41,5 +41,5 @@ Son ödülden sonra "Kazananları göster" çekilişi tamamlar; organizatör ve 
 Yönetim sayfasına yalnız "Sonuç listesi ve CSV" ile geçilir. Bir ödülün birden çok kazananı varsa tek tıklamayla
 sırayla çekilir, çıkanlar yanda birikir; tam liste yalnız bu ekranda çıkar.
 
-Çekiliş ekranındaki "Sunum ekranını aç" 24 saatlik salt okunur bir bağlantı üretir. Projeksiyona bağlı bilgisayarda
-açılır, tam ekran yapılır. Animasyon sonunda kazanan kendiliğinden görünür; animasyon atlanamaz.
+Çekiliş ekranındaki "Sunum ekranını aç" her tıklamada 24 saatlik, salt okunur yeni bir bağlantı üretir. Projeksiyona
+bağlı bilgisayarda açılır, tam ekran yapılır. Animasyon sonunda kazanan kendiliğinden görünür; animasyon atlanamaz.
