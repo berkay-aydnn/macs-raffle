@@ -141,12 +141,22 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   await page.getByRole('button', { name: 'Katılımcıları ekle' }).click();
   await expect(page.getByText('10 kayıtlı')).toBeVisible();
   await review(page, 'setup-participants');
-  await page.getByRole('button', { name: 'Kaydı kapat' }).click();
-  await expect(page.getByRole('heading', { name: 'QR kaydı kapalı' })).toBeVisible();
   await phoneContext.clearCookies();
   await phone.reload();
-  await expect(phone.getByRole('heading', { name: 'Kayıtlar kapandı' })).toBeVisible();
-  await phoneContext.close();
+  await phone.getByLabel('Ad soyad').fill('Geç Kalan');
+  await phone.getByLabel('Öğrenci numarası').fill('152120191999');
+  await page.getByRole('button', { name: 'Kaydı kapat' }).click();
+  await expect(page.getByRole('heading', { name: 'QR kaydı kapalı' })).toBeVisible();
+  await phone.getByRole('button', { name: 'Çekilişe katıl' }).click();
+  await expect(phone.getByRole('heading', { name: 'Kayıt şu an kapalı' })).toBeVisible();
+  // Closed is not over: the form comes back, without the old error, once registration opens again.
+  await page.getByRole('button', { name: 'Kaydı aç' }).click();
+  await expect(page.getByRole('heading', { name: 'QR kaydı açık' })).toBeVisible();
+  await phone.getByRole('button', { name: 'Tekrar dene' }).click();
+  await expect(phone.getByLabel('Ad soyad')).toBeVisible();
+  await expect(phone.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Kaydı kapat' }).click();
+  await expect(page.getByRole('heading', { name: 'QR kaydı kapalı' })).toBeVisible();
   await page.getByRole('button', { name: 'Farklı kişiler: Can Arı' }).first().click();
   await expect(page.getByText('Adı netleştirin')).toHaveCount(0);
 
@@ -162,6 +172,9 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   await review(page, 'setup-review');
   await page.getByRole('button', { name: 'Listeyi kilitle' }).click();
   await page.getByRole('link', { name: 'Çekiliş ekranına geç' }).click();
+  await phone.reload();
+  await expect(phone.getByRole('heading', { name: 'Kayıtlar kapandı' })).toBeVisible();
+  await phoneContext.close();
 
   const popup = context.waitForEvent('page');
   await page.getByRole('button', { name: 'Sunum ekranını aç' }).click();

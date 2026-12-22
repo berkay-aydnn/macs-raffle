@@ -50,6 +50,7 @@ it('registers each phone once, also when the submit is repeated', async () => {
   expect((await first.get(join).expect(200)).body).toEqual({
     eventName: 'Kış Buluşması',
     open: true,
+    ended: false,
     me: null,
   });
   const body = { name: '  Işıl   Şen ', studentNo: '1521 2019 1001' };
@@ -102,7 +103,8 @@ it('needs registration to be closed before locking, and a renewed code replaces 
   expect(open.body.error).toMatchObject({ code: 'NOT_READY', message: 'QR kaydını kapatın.' });
 
   await admin.post(`${path}/registration`).send({ open: false }).expect(200);
-  expect((await late.get(join).expect(200)).body.open).toBe(false);
+  // Closed, but it may open again: the poster can hang before the event starts.
+  expect((await late.get(join).expect(200)).body).toMatchObject({ open: false, ended: false });
   await late.post(join).send({ name: 'Geç Kalan', studentNo: null }).expect(409);
 
   const renewed = await admin
@@ -118,6 +120,8 @@ it('needs registration to be closed before locking, and a renewed code replaces 
     .post(`${path}/lock`)
     .send({ revision: await revision() })
     .expect(200);
+  const locked = await phone().get(`/api/join/${code}`).expect(200);
+  expect(locked.body).toMatchObject({ open: false, ended: true });
   await admin.post(`${path}/registration`).send({ open: true }).expect(409);
   await phone().post(`${path}/registration`).send({ open: true }).expect(401);
 });

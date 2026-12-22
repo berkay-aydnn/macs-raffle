@@ -20,7 +20,8 @@ Hazırlık tek sayfada üç adımdır (`?adim=`). Her değişiklik anında kayde
 | --------------------------------- | ------------------------------------------------------------------ |
 | Aynı telefon yeniden okuttu       | Yeni kayıt açılmaz, mevcut kayıt gösterilir                        |
 | Numara zaten kayıtlı              | Reddedilir, görevliye yönlendirilir; organizatöre sahibi yazılır   |
-| Kayıt kapandı ya da kod yenilendi | Nedeni yazılır, güncel kodu okutması istenir                       |
+| Kayıt bitti ya da kod yenilendi   | Nedeni yazılır, güncel kodu okutması istenir                       |
+| Kayıt şimdilik kapalı             | Açılınca aynı sayfadan katılabileceği yazılır                      |
 | Kayıt açıkken kilitleme           | Reddedilir, "QR kaydını kapatın" denir                             |
 | CSV'de hatalı satır               | Önizlemede satır numarası ve neden; geçerliler yine eklenebilir    |
 | Aynı ad, eksik numara             | "Farklı kişiler", numara ekle ya da kaldır; çözülmeden kilitlenmez |

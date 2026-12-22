@@ -36,7 +36,7 @@ async function renew(): Promise<void> {
         {{
           event.registrationOpen
             ? 'Girişteki kodu okutan herkes kendini listeye ekler. Çekilişten önce kaydı kapatın.'
-            : 'Kodu okutanlar kaydın kapandığını görür.'
+            : 'Kodu okutanlar kaydın kapalı olduğunu görür.'
         }}
       </p>
     </div>

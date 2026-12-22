@@ -18,6 +18,7 @@
 - CSV import prefers the "Öğrenci No" column to a "No" or "ID" column, drops the numbering of a pasted list, and refuses
   names with a number inside and numbers that Excel has turned into 1,52E+11
 - Student numbers in the results CSV stay text in spreadsheets, with their leading zeros
+- Phones that scan the code before registration opens read that it is closed for now and can try again
 - Deleting or sorting something that changed in another tab loads the current state instead of repeating the error
 - The site works on phones and computers whose browsers are a few years old (checked with Chromium 109)
 - A database connection lost in the middle of a transaction no longer ends the API process

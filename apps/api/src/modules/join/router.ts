@@ -8,7 +8,7 @@ import type { Database, Tx } from '../../database/client.ts';
 import { events, participants } from '../../database/schema.ts';
 import { AppError, parse } from '../../shared/http.ts';
 import { hashToken, readCookie } from '../auth/session.ts';
-import { audit, updateEvent } from '../events/event-access.ts';
+import { audit, updateEvent, type EventRow } from '../events/event-access.ts';
 import { reopenNames } from '../participants/import.ts';
 
 const DEVICE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -43,6 +43,11 @@ export function joinRouter(context: Context): Router {
       .where(and(eq(participants.eventId, eventId), eq(participants.deviceHash, device)));
     return row ?? null;
   }
+  const formOf = ({ name, status, registrationOpen }: EventRow) => ({
+    eventName: name,
+    open: status === 'DRAFT' && registrationOpen,
+    ended: status !== 'DRAFT',
+  });
   const unknown = () =>
     new AppError('NOT_FOUND', 'Bu QR kodu geçerli değil. Girişteki güncel kodu okutun.');
 
@@ -53,8 +58,7 @@ export function joinRouter(context: Context): Router {
       .where(eq(events.joinCode, req.params.code));
     if (!event) throw unknown();
     const state: JoinState = {
-      eventName: event.name,
-      open: event.status === 'DRAFT' && event.registrationOpen,
+      ...formOf(event),
       me: await registered(context.db, event.id, deviceHash(req, res).device),
     };
     res.json(state);
@@ -71,10 +75,10 @@ export function joinRouter(context: Context): Router {
         .where(eq(events.joinCode, req.params.code))
         .for('update');
       if (!event) throw unknown();
-      const open = event.status === 'DRAFT' && event.registrationOpen;
+      const form = formOf(event);
       const me = await registered(tx, event.id, device);
-      if (me) return { eventName: event.name, open, me };
-      if (!open) throw new AppError('INVALID_STATE', 'Kayıtlar kapandı.');
+      if (me) return { ...form, me };
+      if (!form.open) throw new AppError('INVALID_STATE', 'Kayıtlar kapandı.');
 
       // Without the cookie a lost answer would turn into a second registration on retry.
       if (!known)
@@ -107,7 +111,7 @@ export function joinRouter(context: Context): Router {
       });
       await updateEvent(tx, event.id);
       await audit(tx, { eventId: event.id, actorId: null, action: 'participant.joined' });
-      return { eventName: event.name, open, me: { name } };
+      return { ...form, me: { name } };
     });
     res.json(state);
   });

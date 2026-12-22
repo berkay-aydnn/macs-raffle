@@ -88,6 +88,8 @@ export interface Participant {
 export interface JoinState {
   eventName: string;
   open: boolean;
+  /** The list is locked. Until then a closed registration may open again. */
+  ended: boolean;
   /** This phone's registration. */
   me: { name: string } | null;
 }

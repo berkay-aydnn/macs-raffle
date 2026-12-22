@@ -20,6 +20,7 @@ const heading = useTemplateRef('heading');
 
 async function load(): Promise<void> {
   loadError.value = '';
+  error.value = '';
   try {
     state.value = await api<JoinState>(path);
   } catch (cause) {
@@ -88,8 +89,15 @@ onMounted(load);
       </template>
 
       <template v-else-if="!state.open">
-        <h1>Kayıtlar kapandı</h1>
-        <p>{{ state.eventName }} çekilişine artık katılım alınmıyor.</p>
+        <template v-if="state.ended">
+          <h1>Kayıtlar kapandı</h1>
+          <p>{{ state.eventName }} çekilişine artık katılım alınmıyor.</p>
+        </template>
+        <template v-else>
+          <h1>Kayıt şu an kapalı</h1>
+          <p>{{ state.eventName }} çekilişine kayıt açıldığında buradan katılabilirsiniz.</p>
+          <button class="btn btn-secondary" type="button" @click="load">Tekrar dene</button>
+        </template>
       </template>
 
       <template v-else>
