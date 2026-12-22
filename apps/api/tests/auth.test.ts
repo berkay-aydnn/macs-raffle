@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { sessions, users } from '../src/database/schema.ts';
 import { hashPassword } from '../src/modules/auth/password.ts';
@@ -89,6 +89,16 @@ it('enforces origin and JSON type on unsafe requests', async () => {
     .expect('Cache-Control', 'no-store')
     .expect('X-Robots-Tag', 'noindex')
     .expect(404);
+});
+
+it('goes on after a request that no route answers', async () => {
+  const log = vi.spyOn(console, 'log');
+  const api = request(createApp(t.context));
+  await api.post('/').expect(404);
+  // Written after the answer, outside Express: an error there ends the process.
+  const line = expect.stringContaining('"method":"POST","path":"/*","status":404') as string;
+  await vi.waitFor(() => expect(log).toHaveBeenCalledWith(line));
+  log.mockRestore();
 });
 
 it('uses a secure host-only cookie and a strict CSP in production', async () => {

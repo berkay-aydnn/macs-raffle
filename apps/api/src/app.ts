@@ -80,7 +80,8 @@ export function createApp(context: Context): express.Express {
     const start = performance.now();
     res.on('finish', () => {
       const route: unknown = req.route?.path;
-      const mount = req.baseUrl.replace(/\/[^/]+/gu, (segment) =>
+      // Express unsets baseUrl when no route answered, and an error in here would end the process.
+      const mount = ((req.baseUrl as string | undefined) ?? '').replace(/\/[^/]+/gu, (segment) =>
         validUuid(segment.slice(1)) ? '/:id' : segment.toLowerCase(),
       );
       console.log(

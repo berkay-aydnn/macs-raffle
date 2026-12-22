@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- One request without a login, such as `POST /`, no longer ends the server process
+
 ## 1.4.0 - 2026-12-22
 
 - Several winners of one prize are drawn one after another with a single click, each with its own animation; those
