@@ -1,0 +1,17 @@
+# Kararlar
+
+2026-12-22
+
+| Karar                                     | Neden                                                              | Alternatif                              |
+| ----------------------------------------- | ------------------------------------------------------------------ | --------------------------------------- |
+| Tek Express süreci SPA'yı da sunar        | Aynı origin, tek konteyner                                         | Ayrı statik sunucu                      |
+| Drizzle + elle yazılmış SQL migration     | Trigger ve bileşik anahtarlar SQL'de okunur; satır kilidi doğrudan | Prisma                                  |
+| Seçim öncesi etkinlik satırı kilidi       | Basit ve kanıtlanabilir sıra; çekiliş saniyede bir olmaz           | SERIALIZABLE + tekrar                   |
+| Polling (1 sn)                            | Vercel'de de çalışır, kopmada kendini toparlar                     | SSE, WebSocket                          |
+| `reveal_at` ayrı tabloda                  | Sonuç satırı hiç değişmez, animasyon atlanabilir                   | Sonucu geç kaydetmek (veri kaybı riski) |
+| Ödül miktarı = kazanan sayısı             | Aynı bilgiyi iki kez sormamak                                      | İki ayrı alan                           |
+| Ödülsüz çekiliş = "Kazanan" adlı tek ödül | Motor tek yol izler                                                | Ayrı akış                               |
+| Tamamlama elle                            | Son kazanan sunumda görünmeden durum değişmez                      | Otomatik                                |
+| CSV çıktısı `;` ve BOM                    | Türkçe Excel sütunları ve harfleri doğru açar                      | `,`                                     |
+| Pinia, XLSX, Redis yok                    | Somut ihtiyaç yok                                                  |                                         |
+| Test için gömülü PostgreSQL               | Konteyner gerekmez, gerçek kilit davranışı                         | SQLite, mock                            |

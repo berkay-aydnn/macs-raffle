@@ -20,6 +20,7 @@
     "supertest": "^7.3.2"
   },
   "scripts": {
-    "build": "esbuild src/server.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/server.js --sourcemap --packages=bundle --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\""
+    "build": "esbuild --bundle --platform=node --target=node22 --format=esm --external:pg-native --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\" --outdir=dist --sourcemap src/server.ts",
+    "build:tools": "esbuild --bundle --platform=node --target=node22 --format=esm --external:pg-native --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\" --outdir=dist scripts/migrate.ts scripts/create-user.ts scripts/anonymize-event.ts"
   }
 }
