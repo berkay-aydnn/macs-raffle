@@ -41,6 +41,10 @@ const pageCount = computed(() =>
         {{ report.ambiguousNames.length }} netleştirilecek ad.
       </p>
     </div>
+    <p v-if="report.ignoredColumns.length" class="notice notice-warning">
+      Aktarılmayan sütunlar: {{ report.ignoredColumns.join(', ') }}. Numara sütunu bunlardan biriyse
+      başlığını “Öğrenci No” yapıp dosyayı yeniden seçin.
+    </p>
     <div v-if="report.preview.length">
       <strong>{{ report.dryRun ? 'Eklenecek ilk adlar' : 'Eklenen ilk adlar' }}</strong>
       <ul>

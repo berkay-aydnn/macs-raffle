@@ -53,7 +53,7 @@ it('previews, imports, reports duplicates and resolves Turkish same-name issues'
 
   const confirmed = await api
     .post(`${path}/confirm-distinct`)
-    .send({ normalizedName: 'ışık şen' })
+    .send({ normalizedName: 'ışık şen', revision: 1 })
     .expect(200);
   expect(confirmed.body.event.readiness).not.toContainEqual(
     expect.objectContaining({ code: 'AMBIGUOUS_NAMES' }),
@@ -61,7 +61,7 @@ it('previews, imports, reports duplicates and resolves Turkish same-name issues'
   const unnamed = (after.body.items as { id: string; externalId: string | null }[]).find(
     (item) => item.externalId === null,
   )!;
-  const edit = await api.patch(`${path}/${unnamed.id}`).send({ name: 'Işık Şen' }).expect(200);
+  const edit = await api.patch(`${path}/${unnamed.id}`).send({ name: 'İpek %' }).expect(200);
   expect(edit.body.event.readiness).toContainEqual(
     expect.objectContaining({ code: 'AMBIGUOUS_NAMES' }),
   );
@@ -74,7 +74,46 @@ it('previews, imports, reports duplicates and resolves Turkish same-name issues'
     duplicates: [{ line: 1 }],
     errors: [{ line: 2 }],
   });
-  await api.post(`${path}/bulk-delete`).send({ all: true }).expect(200);
+  await api.post(`${path}/bulk-delete`).send({ all: true, revision: 3 }).expect(409);
+  await api.post(`${path}/bulk-delete`).send({ all: true, revision: 4 }).expect(200);
+});
+
+it('asks again when someone joins a confirmed group of namesakes', async () => {
+  const { api, id, path } = await setup();
+  const open = async () =>
+    (await api.get(path).query({ filter: 'issues' }).expect(200)).body.total as number;
+  const confirm = async (revision?: number) =>
+    api.post(`${path}/confirm-distinct`).send({
+      normalizedName: 'ali yılmaz',
+      revision: revision ?? (await api.get(`/api/events/${id}`)).body.event.revision,
+    });
+  await api.post(`${path}/import`).send({ text: 'Ali Yılmaz\nAli Yılmaz' }).expect(200);
+
+  // Another tab adds a third record before the confirmation arrives.
+  await api.post(path).send({ name: 'Ali Yılmaz' }).expect(201);
+  expect((await confirm(1)).body.error.code).toBe('STALE_REVISION');
+  expect(await open()).toBe(3);
+  expect((await confirm()).status).toBe(200);
+  expect(await open()).toBe(0);
+
+  const text = '101;Ali Yılmaz';
+  const preview = await api.post(`${path}/import`).send({ text, dryRun: true }).expect(200);
+  expect(preview.body.ambiguousNames).toEqual(['Ali Yılmaz']);
+  expect(await open()).toBe(0);
+  await api.post(`${path}/import`).send({ text }).expect(200);
+  expect(await open()).toBe(4);
+
+  expect((await confirm()).status).toBe(200);
+  const added = await api.post(path).send({ name: 'Veli Can', externalId: '102' }).expect(201);
+  expect(added.body.event.readiness).not.toContainEqual(
+    expect.objectContaining({ code: 'AMBIGUOUS_NAMES' }),
+  );
+  const { items } = (await api.get(path).query({ q: '102' })).body as { items: { id: string }[] };
+  await api
+    .patch(`${path}/${items[0]!.id}`)
+    .send({ name: 'Ali Yılmaz', externalId: '102' })
+    .expect(200);
+  expect(await open()).toBe(5);
 });
 
 it('imports 10,000 rows and returns a paginated list', async () => {

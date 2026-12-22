@@ -1,7 +1,24 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { LIMITS, normalizeName, parseParticipantCsv, type ImportReport } from '@macs/shared';
 import type { Tx } from '../../database/client.ts';
 import { participants } from '../../database/schema.ts';
+
+/**
+ * "These are different people" was said about the group as it was. A new member opens the question
+ * again for everyone in it. Call this before adding someone.
+ */
+export async function reopenNames(tx: Tx, eventId: string, names: string[]): Promise<void> {
+  await tx
+    .update(participants)
+    .set({ distinctConfirmed: false })
+    .where(
+      and(
+        eq(participants.eventId, eventId),
+        eq(participants.distinctConfirmed, true),
+        inArray(participants.normalizedName, names),
+      ),
+    );
+}
 
 export async function importParticipants(
   tx: Tx,
@@ -19,19 +36,26 @@ export async function importParticipants(
     .from(participants)
     .where(eq(participants.eventId, eventId));
   const ids = new Map<string, string>();
-  const names = new Map<string, { count: number; unresolved: boolean; name: string }>();
-  function track(row: (typeof existing)[number]) {
+  const names = new Map<
+    string,
+    { count: number; missingId: boolean; unresolved: boolean; name: string }
+  >();
+  function track(row: (typeof existing)[number], added: boolean) {
     if (row.externalId !== null) ids.set(row.externalId, row.normalizedName);
     const group = names.get(row.normalizedName) ?? {
       count: 0,
+      missingId: false,
       unresolved: false,
       name: row.displayName,
     };
     group.count++;
-    group.unresolved ||= row.externalId === null && !row.distinctConfirmed;
+    group.missingId ||= row.externalId === null;
+    group.unresolved ||= added
+      ? group.missingId
+      : row.externalId === null && !row.distinctConfirmed;
     names.set(row.normalizedName, group);
   }
-  existing.forEach(track);
+  existing.forEach((row) => track(row, false));
 
   const additions: (typeof participants.$inferInsert)[] = [];
   const report: ImportReport = {
@@ -40,9 +64,14 @@ export async function importParticipants(
     duplicates: [],
     errors: [],
     ambiguousNames: [],
+    ignoredColumns: [],
     preview: [],
   };
   for (const row of parseParticipantCsv(text)) {
+    if ('ignoredColumns' in row) {
+      report.ignoredColumns = row.ignoredColumns.map((cell) => cell.slice(0, 60)).slice(0, 20);
+      continue;
+    }
     if ('message' in row) {
       report.errors.push(row);
       continue;
@@ -68,7 +97,7 @@ export async function importParticipants(
     } else {
       const entry = { externalId, normalizedName, displayName: name, distinctConfirmed: false };
       additions.push({ eventId, ...entry });
-      track(entry);
+      track(entry, true);
       if (report.preview.length < 10) report.preview.push({ name, externalId });
       continue;
     }
@@ -80,7 +109,13 @@ export async function importParticipants(
     .map((group) => group.name);
   if (!dryRun) {
     for (let offset = 0; offset < additions.length; offset += 1000) {
-      await tx.insert(participants).values(additions.slice(offset, offset + 1000));
+      const batch = additions.slice(offset, offset + 1000);
+      await reopenNames(
+        tx,
+        eventId,
+        batch.map((row) => row.normalizedName),
+      );
+      await tx.insert(participants).values(batch);
     }
   }
   return report;

@@ -123,6 +123,7 @@ async function confirmDistinct(item: Participant) {
   try {
     await props.change('/participants/confirm-distinct', 'POST', {
       normalizedName: item.normalizedName,
+      revision: props.event.revision,
     });
     feedback.value = `“${item.name}” adlı katılımcılar farklı kişiler olarak işaretlendi.`;
   } catch (cause) {
@@ -149,6 +150,8 @@ function removeGroup(all: boolean) {
   const ids = [...selected.value];
   const count = all ? props.event.participantCount : ids.length;
   if (!count) return;
+  // The list as it is when the question is asked: people added meanwhile must survive.
+  const { revision } = props.event;
   deletion.value = {
     title: all ? 'Tüm katılımcılar silinsin mi?' : 'Seçili katılımcılar silinsin mi?',
     message: all
@@ -156,7 +159,11 @@ function removeGroup(all: boolean) {
       : `Seçtiğiniz ${count} katılımcı silinecek.`,
     label: all ? 'Tüm katılımcıları sil' : 'Seçilenleri sil',
     action: async () => {
-      await props.change('/participants/bulk-delete', 'POST', all ? { all: true } : { ids });
+      await props.change(
+        '/participants/bulk-delete',
+        'POST',
+        all ? { all: true, revision } : { ids },
+      );
       selected.value.clear();
       feedback.value = all ? 'Katılımcı listesi silindi.' : `${count} katılımcı silindi.`;
     },
@@ -236,8 +243,9 @@ function removeGroup(all: boolean) {
         </div>
       </div>
       <p v-if="data?.counts.issues" class="notice notice-warning">
-        Aynı ad iki farklı kişiye ait olabilir. Farklı kişiler olduğunu onaylayabilir, bir numara
-        ekleyebilir veya kaydı silebilirsiniz.
+        Aynı ad iki farklı kişiye ait olabilir. En güvenlisi numara eklemektir: numarasız adaşlardan
+        biri kazanırsa hangisi olduğu ekrandan anlaşılamaz. Farklı kişiler olduğunu onaylayabilir
+        veya tekrar kaydı silebilirsiniz.
       </p>
       <p v-if="feedback" class="notice notice-success" role="status">{{ feedback }}</p>
       <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>

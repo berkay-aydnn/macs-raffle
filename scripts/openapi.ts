@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { z } from 'zod';
-import * as contract from '../packages/shared/src/index.ts';
+import * as contract from '../packages/shared/src/schemas.ts';
 
 // Writes docs/openapi.json from the same zod schemas the API validates with. Response types: packages/shared.
 type Route = [method: string, path: string, summary: string, status: number, body?: z.ZodType];

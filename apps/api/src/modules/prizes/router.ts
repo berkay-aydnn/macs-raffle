@@ -1,6 +1,7 @@
 import { Router, type Request, type RequestHandler } from 'express';
 import { and, count, eq, max, sql } from 'drizzle-orm';
-import { LIMITS, prizeOrderSchema, prizeSchema } from '@macs/shared';
+import { LIMITS } from '@macs/shared';
+import { prizeOrderSchema, prizeSchema } from '@macs/shared/schemas';
 import type { Context } from '../../context.ts';
 import type { Tx } from '../../database/client.ts';
 import { prizes } from '../../database/schema.ts';

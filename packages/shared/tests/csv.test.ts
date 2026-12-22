@@ -13,6 +13,16 @@ it('parses Turkish headers, quoted cells, CRLF and physical line numbers', () =>
   ]);
 });
 
+it('accepts punctuation in headers and names the columns it does not import', () => {
+  expect([...parseParticipantCsv('Ad Soyad;Öğrenci No.\nAyşe Demir;007')]).toMatchObject([
+    { line: 2, externalId: '007', name: 'Ayşe Demir' },
+  ]);
+  expect([...parseParticipantCsv('Ad Soyad;Sicil\nAyşe Demir;007')]).toMatchObject([
+    { ignoredColumns: ['Sicil'] },
+    { line: 2, externalId: null, name: 'Ayşe Demir' },
+  ]);
+});
+
 it('supports pasted names and headerless ID rows, and reports invalid quotes', () => {
   expect([...parseParticipantCsv('Ayşe   Demir\n\nIşık Şen')]).toMatchObject([
     { line: 1, externalId: null, name: 'Ayşe Demir' },

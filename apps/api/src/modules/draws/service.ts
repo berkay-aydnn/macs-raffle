@@ -116,6 +116,19 @@ export async function draw(
           'POOL_EXHAUSTED',
           `Çekilişe katılabilecek ${eligible.length} kişi kaldı.`,
         );
+      // Otherwise the projector would jump over a winner nobody has seen yet.
+      const [unrevealed] = await tx
+        .select({ id: drawRequests.id })
+        .from(drawRequests)
+        .where(
+          and(eq(drawRequests.eventId, eventId), sql`${drawRequests.revealAt} > clock_timestamp()`),
+        )
+        .limit(1);
+      if (unrevealed)
+        throw new AppError(
+          'DRAW_PENDING',
+          'Önceki çekilişin sonucu henüz açıklanmadı. Birkaç saniye sonra tekrar deneyin.',
+        );
       const picks = pickWinners(
         eligible.map((row) => row.id),
         count,
@@ -216,6 +229,8 @@ async function loadWinners(
       prizeId: draws.prizeId,
       prizeName: prizes.name,
       drawnAt: draws.createdAt,
+      sharesName: sql<boolean>`EXISTS (SELECT 1 FROM participants o WHERE o.event_id = ${eventId}
+        AND o.normalized_name = "participants"."normalized_name" AND o.id <> "participants"."id")`,
     })
     .from(draws)
     .innerJoin(participants, eq(participants.id, draws.participantId))

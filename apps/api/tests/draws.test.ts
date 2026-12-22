@@ -5,7 +5,13 @@ import type { User } from '@macs/shared';
 import type { Context } from '../src/context.ts';
 import { drawRequests, draws, events } from '../src/database/schema.ts';
 import { ALGORITHM_VERSION, pickWinners } from '../src/modules/draws/pick.ts';
-import { archiveEvent, completeEvent, draw, getAudit } from '../src/modules/draws/service.ts';
+import {
+  archiveEvent,
+  completeEvent,
+  draw,
+  getAudit,
+  reveal,
+} from '../src/modules/draws/service.ts';
 import { getEventDetail } from '../src/modules/events/event-access.ts';
 import { createTestContext, seedEvent, seedUser } from './helpers.ts';
 
@@ -23,11 +29,13 @@ const detail = (id: string) => getEventDetail(t.context.db, user, id);
 const rowsOf = (id: string) =>
   t.context.db.select().from(draws).where(eq(draws.eventId, id)).orderBy(draws.sequenceNumber);
 
-/** Draws `count` winners of the active prize with the current revision. */
+/** Draws and reveals `count` winners of the active prize with the current revision. */
 async function next(id: string, count = 1, key = randomUUID(), context: Context = t.context) {
   const event = await detail(id);
   const prizeId = event.activePrizeId ?? event.prizes[0]!.id;
-  return draw(context, user, id, key, { revision: event.revision, prizeId, count });
+  const result = await draw(context, user, id, key, { revision: event.revision, prizeId, count });
+  await reveal(context, user, id, result.requestId);
+  return result;
 }
 
 describe('pickWinners', () => {
@@ -171,6 +179,20 @@ it('replays a processed key, even with a stale revision and after completion', a
     draw(t.context, user, id, key, { ...input, prizeId: prizes[1]!.id }),
   ).rejects.toMatchObject({ code: 'IDEMPOTENCY_MISMATCH' });
   await expect(next(id)).rejects.toMatchObject({ code: 'INVALID_STATE' });
+  expect(await rowsOf(id)).toHaveLength(2);
+});
+
+it('refuses a new draw until the previous winner has been revealed', async () => {
+  const id = await ready(10, [3]);
+  const attempt = async () => {
+    const { revision, prizes } = await detail(id);
+    return draw(t.context, user, id, randomUUID(), { revision, prizeId: prizes[0]!.id, count: 1 });
+  };
+  const first = await attempt();
+  await expect(attempt()).rejects.toMatchObject({ code: 'DRAW_PENDING' });
+  expect(await rowsOf(id)).toHaveLength(1);
+  await reveal(t.context, user, id, first.requestId);
+  await attempt();
   expect(await rowsOf(id)).toHaveLength(2);
 });
 

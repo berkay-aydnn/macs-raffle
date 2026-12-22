@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { eq, lte, sql } from 'drizzle-orm';
 import { Router } from 'express';
-import { loginSchema } from '@macs/shared';
+import { loginSchema } from '@macs/shared/schemas';
 import type { Context } from '../../context.ts';
 import { rateLimits, sessions, users } from '../../database/schema.ts';
 import { AppError, parse } from '../../shared/http.ts';

@@ -7,7 +7,8 @@
 - **Yetki:** Her sorgu etkinlik sahibine bağlıdır; başkasının etkinliği 404 döner.
 - **XSS:** `v-html` lint hatasıdır; CSP yalnız kendi kaynağımızdan script çalıştırır.
 - **SQL injection:** Drizzle ve parametreli sorgular.
-- **Hız sınırı:** Giriş denemeleri veritabanında, genel sınır süreç belleğinde (Vercel'de örnek başınadır).
+- **Hız sınırı:** Tüm sayaçlar PostgreSQL'dedir, sunucu örnekleri paylaşır. Giriş IP ve IP + kullanıcı adı başına, diğer
+  istekler IP başına sınırlıdır (dakikada 300; sunum ekranı 1800, yaklaşık 30 ekran).
 - **CSV:** Formül başlatan hücreler etkisizleştirilir.
 - **Sunum:** Token adresin `#` kısmındadır, sunucu günlüklerine düşmez; 24 saatte biter, iptal edilebilir.
 - **Günlükler:** İstek kimliği, yöntem, yol, durum, süre. Ad, token, şifre yazılmaz.

@@ -132,7 +132,8 @@ export function createApp(context: Context): express.Express {
         ),
     });
   const generalLimit = limiter(300, 'api:');
-  const presentationLimit = limiter(600, 'presentation:');
+  // Every screen polls once a second and the whole hall may share one address.
+  const presentationLimit = limiter(1800, 'presentation:');
   api.use((req, res, next) => {
     const limit = /^\/presentation(?:\/|$)/iu.test(req.path) ? presentationLimit : generalLimit;
     return limit(req, res, (error?: unknown) => {

@@ -147,6 +147,7 @@ it('writes a CSV that cannot run formulas', () => {
     prizeId: '',
     prizeName: 'Kitap; "imzalı"',
     drawnAt: '2026-12-23T11:05:09.000Z',
+    sharesName: false,
   });
   expect(winnersCsv([winner('Işıl Çağ', '007')])).toBe(
     '\uFEFFSıra;Ödül;Kazanan;Katılımcı No;Çekiliş Zamanı\r\n' +

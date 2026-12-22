@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue';
 import { Maximize } from '@lucide/vue';
-import type { PresentationState } from '@macs/shared';
+import { maskName, type PresentationState } from '@macs/shared';
 import NameReel from '../features/draw/NameReel.vue';
 import WinnerReveal from '../features/draw/WinnerReveal.vue';
 import { prefersReducedMotion } from '../features/draw/motionPreference.ts';
@@ -55,7 +55,8 @@ async function apply(next: PresentationState): Promise<void> {
   spinningKey = null;
   const name = next.latest[0]?.name;
   if (step === 'show' || !name || !reel.value) return show();
-  await reel.value.land(name, LAND_MS);
+  // Same short form as the decoys, so the slowing reel does not give the winner away by its shape.
+  await reel.value.land(maskName(name), LAND_MS);
   if (current !== turn) return;
   stage.value = 'REVEALING';
   timer = window.setTimeout(show, 900);

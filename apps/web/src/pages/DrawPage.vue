@@ -12,10 +12,8 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { Copy, MonitorUp, Volume2, VolumeX } from '@lucide/vue';
 import {
   LIMITS,
-  normalizeName,
   type DrawResponse,
   type EventDetail,
-  type ParticipantPage,
   type PresentationLink,
   type ResultsResponse,
   type Winner,
@@ -61,10 +59,10 @@ const reel = useTemplateRef<InstanceType<typeof NameReel>>('reel');
 const pending = pendingDraws(props.id, () => window.sessionStorage);
 const sound = createSound();
 const base = `/events/${props.id}`;
+const PROJECTOR_CATCH_UP_MS = 3000;
 
 const response = shallowRef<DrawResponse | null>(null);
-/** Winner IDs worth showing because someone else has the same name. */
-const sharedNames = ref(new Set<string>());
+const settling = ref(false);
 // A double click on one button must not press the one that replaces it.
 let steadyAt = 0;
 let timers: number[] = [];
@@ -93,7 +91,7 @@ const revealed = computed(() =>
     sequenceNumber: w.sequenceNumber,
     name: w.name,
     // Only worth the room when someone else could be mistaken for the winner.
-    detail: sharedNames.value.has(w.participantId) ? w.externalId : null,
+    detail: w.sharesName ? (w.externalId ?? 'Aynı adda başka katılımcı var') : null,
   })),
 );
 const stagePrize = computed(() => {
@@ -156,7 +154,7 @@ async function load(): Promise<void> {
       batch.value = latestBatch(data.winners, data.pendingRequestId);
       state.value = 'RESULT';
       announce();
-      void markShared();
+      settle();
       void postReveal(data.pendingRequestId);
     }
   } catch (error) {
@@ -262,31 +260,18 @@ function reveal(): void {
   busy.value = false;
   steadyAt = performance.now() + 500;
   announce();
-  void markShared();
+  settle();
   void nextTick(() => nextButton.value?.focus({ preventScroll: true }));
 }
 
-/** Shows an ID only when the winner's name alone would not tell people apart. */
-async function markShared(): Promise<void> {
-  const list = batch.value;
-  const names = list.map((w) => normalizeName(w.name));
-  const found = new Set(
-    list
-      .filter((_, i) => names.indexOf(names[i]!) !== names.lastIndexOf(names[i]!))
-      .map((w) => w.participantId),
-  );
-  if (list.length === 1 && list[0]!.externalId) {
-    try {
-      const query = new URLSearchParams({ q: list[0]!.name, pageSize: '100' });
-      const page = await api<ParticipantPage>(`${base}/participants?${query}`);
-      if (page.items.filter((p) => p.normalizedName === names[0]).length > 1) {
-        found.add(list[0]!.participantId);
-      }
-    } catch {
-      /* the name is on screen either way */
-    }
-  }
-  sharedNames.value = found;
+/** The projector polls once a second, then lands its reel: the next draw waits until it has caught up. */
+function settle(): void {
+  settling.value = true;
+  later(async () => {
+    settling.value = false;
+    await nextTick();
+    if (document.activeElement === document.body) nextButton.value?.focus({ preventScroll: true });
+  }, PROJECTOR_CATCH_UP_MS);
 }
 
 function announce(): void {
@@ -534,10 +519,19 @@ onBeforeUnmount(() => {
           </button>
         </template>
         <template v-else-if="state === 'RESULT' && !nothingLeft">
-          <button key="next" ref="nextButton" class="btn btn-draw" type="button" @click="next">
+          <button
+            key="next"
+            ref="nextButton"
+            class="btn btn-draw"
+            type="button"
+            :disabled="settling"
+            @click="next"
+          >
             Sıradaki çekiliş
           </button>
-          <p class="muted-dark">Sıradaki ödül: {{ prize?.name }}</p>
+          <p class="muted-dark">
+            {{ settling ? 'Sonuç sunum ekranına yansıyor…' : `Sıradaki ödül: ${prize?.name}` }}
+          </p>
         </template>
         <button
           v-else-if="nothingLeft && state !== 'REQUESTING'"
@@ -576,7 +570,12 @@ onBeforeUnmount(() => {
         <ol>
           <li v-for="winner in history" :key="winner.sequenceNumber">
             <span class="num muted-dark">{{ winner.sequenceNumber }}</span>
-            <span class="who">{{ winner.name }}</span>
+            <span class="who">
+              {{ winner.name }}
+              <span v-if="winner.sharesName && winner.externalId" class="num muted-dark">{{
+                winner.externalId
+              }}</span>
+            </span>
             <span class="muted-dark what">{{ winner.prizeName }}</span>
           </li>
         </ol>

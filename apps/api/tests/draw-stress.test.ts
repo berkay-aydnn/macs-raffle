@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { DrawResponse, User } from '@macs/shared';
 import { draws } from '../src/database/schema.ts';
-import { draw } from '../src/modules/draws/service.ts';
+import { draw, reveal } from '../src/modules/draws/service.ts';
 import { getEventDetail } from '../src/modules/events/event-access.ts';
 import { createTestContext, seedEvent, seedUser } from './helpers.ts';
 
@@ -59,22 +59,23 @@ async function hammer(id: string, workers: number, count: number) {
       for (;;) {
         const { revision } = await getEventDetail(t.context.db, user, id);
         try {
-          results.push(
-            await draw(t.context, user, id, randomUUID(), {
-              revision,
-              prizeId: prizes[0]!.id,
-              count,
-            }),
-          );
+          const result = await draw(t.context, user, id, randomUUID(), {
+            revision,
+            prizeId: prizes[0]!.id,
+            count,
+          });
+          results.push(result);
+          await reveal(t.context, user, id, result.requestId);
         } catch (error) {
           const { code } = error as { code: string };
           codes.add(code);
-          if (code !== 'STALE_REVISION') return;
+          if (code !== 'STALE_REVISION' && code !== 'DRAW_PENDING') return;
         }
       }
     }),
   );
   codes.delete('STALE_REVISION');
+  codes.delete('DRAW_PENDING');
   return { results, codes: [...codes] };
 }
 

@@ -1,12 +1,8 @@
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { asc, desc, eq, sql } from 'drizzle-orm';
-import {
-  createEventSchema,
-  revisionSchema,
-  updateEventSchema,
-  type EventStatus,
-} from '@macs/shared';
+import type { EventStatus } from '@macs/shared';
+import { createEventSchema, revisionSchema, updateEventSchema } from '@macs/shared/schemas';
 import type { Context } from '../../context.ts';
 import { events, participants } from '../../database/schema.ts';
 import { AppError, parse, requireUser } from '../../shared/http.ts';

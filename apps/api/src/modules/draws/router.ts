@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { drawSchema, revisionSchema } from '@macs/shared';
+import { drawSchema, revisionSchema } from '@macs/shared/schemas';
 import type { Context } from '../../context.ts';
 import { parse, requireUser } from '../../shared/http.ts';
 import { createPresentationLink, revokePresentationLinks } from '../presentation/service.ts';

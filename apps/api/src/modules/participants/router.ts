@@ -1,16 +1,13 @@
 import { Router, type Request, type RequestHandler } from 'express';
 import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { LIMITS, cleanText, normalizeName, type ParticipantPage } from '@macs/shared';
 import {
-  LIMITS,
   bulkDeleteSchema,
-  cleanText,
   confirmDistinctSchema,
   importSchema,
-  normalizeName,
   participantQuerySchema,
   participantSchema,
-  type ParticipantPage,
-} from '@macs/shared';
+} from '@macs/shared/schemas';
 import type { Context } from '../../context.ts';
 import type { Tx } from '../../database/client.ts';
 import { participants } from '../../database/schema.ts';
@@ -20,10 +17,12 @@ import {
   audit,
   getEventDetail,
   lockEvent,
+  requireRevision,
   requireStatus,
   updateEvent,
+  type EventRow,
 } from '../events/event-access.ts';
-import { importParticipants } from './import.ts';
+import { importParticipants, reopenNames } from './import.ts';
 
 const missing = () => new AppError('NOT_FOUND', 'Katılımcı bulunamadı.');
 const escapeLike = (value: string) => value.replace(/[\\%_]/gu, '\\$&');
@@ -96,15 +95,16 @@ export function participantsRouter({ db }: Context): Router {
 
   function mutate(
     action: string,
-    change: (tx: Tx, eventId: string, req: Request) => Promise<Record<string, unknown>>,
+    change: (tx: Tx, event: EventRow, req: Request) => Promise<Record<string, unknown>>,
     status = 200,
   ): RequestHandler {
     return async (req, res) => {
       const eventId = String(req.params.id);
       const user = requireUser(req);
       const event = await db.transaction(async (tx) => {
-        requireStatus(await lockEvent(tx, user, eventId), 'DRAFT');
-        const metadata = await change(tx, eventId, req);
+        const event = await lockEvent(tx, user, eventId);
+        requireStatus(event, 'DRAFT');
+        const metadata = await change(tx, event, req);
         await updateEvent(tx, eventId);
         await audit(tx, { eventId, actorId: user.id, action, metadata });
         return getEventDetail(tx, user, eventId);
@@ -117,7 +117,7 @@ export function participantsRouter({ db }: Context): Router {
     '/',
     mutate(
       'participant.created',
-      async (tx, eventId, req) => {
+      async (tx, { id: eventId }, req) => {
         const input = participantInput(req.body);
         const [row] = await tx
           .select({ total: count() })
@@ -125,6 +125,7 @@ export function participantsRouter({ db }: Context): Router {
           .where(eq(participants.eventId, eventId));
         if (row!.total >= LIMITS.participantsPerEvent)
           throw new AppError('CONFLICT', 'Katılımcı sınırına ulaşıldı.');
+        await reopenNames(tx, eventId, [input.normalizedName]);
         await tx.insert(participants).values({ eventId, ...input });
         return {};
       },
@@ -161,8 +162,10 @@ export function participantsRouter({ db }: Context): Router {
 
   router.post(
     '/bulk-delete',
-    mutate('participants.deleted', async (tx, eventId, req) => {
+    mutate('participants.deleted', async (tx, event, req) => {
       const input = parse(bulkDeleteSchema, req.body);
+      const eventId = event.id;
+      if ('all' in input) requireRevision(event, input.revision);
       const scope = eq(participants.eventId, eventId);
       const ids =
         'ids' in input ? [...new Set(input.ids.map((id) => id.toLowerCase()))] : undefined;
@@ -176,13 +179,14 @@ export function participantsRouter({ db }: Context): Router {
 
   router.post(
     '/confirm-distinct',
-    mutate('participants.distinct_confirmed', async (tx, eventId, req) => {
-      const { normalizedName } = parse(confirmDistinctSchema, req.body);
+    mutate('participants.distinct_confirmed', async (tx, event, req) => {
+      const { normalizedName, revision } = parse(confirmDistinctSchema, req.body);
+      requireRevision(event, revision);
       const result = await tx
         .update(participants)
         .set({ distinctConfirmed: true })
         .where(
-          and(eq(participants.eventId, eventId), eq(participants.normalizedName, normalizedName)),
+          and(eq(participants.eventId, event.id), eq(participants.normalizedName, normalizedName)),
         );
       if (!result.rowCount) throw missing();
       return { count: result.rowCount };
@@ -191,29 +195,30 @@ export function participantsRouter({ db }: Context): Router {
 
   router.patch(
     '/:participantId',
-    mutate('participant.updated', async (tx, eventId, req) => {
+    mutate('participant.updated', async (tx, { id: eventId }, req) => {
       const input = participantInput(req.body);
-      const result = await tx
+      const target = and(
+        eq(participants.eventId, eventId),
+        eq(participants.id, String(req.params.participantId)),
+      );
+      const [current] = await tx
+        .select({ normalizedName: participants.normalizedName })
+        .from(participants)
+        .where(target);
+      if (!current) throw missing();
+      const renamed = current.normalizedName !== input.normalizedName;
+      if (renamed) await reopenNames(tx, eventId, [input.normalizedName]);
+      await tx
         .update(participants)
-        .set({
-          ...input,
-          distinctConfirmed: sql`CASE WHEN ${participants.displayName} <> ${input.displayName}
-        THEN false ELSE ${participants.distinctConfirmed} END`,
-        })
-        .where(
-          and(
-            eq(participants.eventId, eventId),
-            eq(participants.id, String(req.params.participantId)),
-          ),
-        );
-      if (!result.rowCount) throw missing();
+        .set(renamed ? { ...input, distinctConfirmed: false } : input)
+        .where(target);
       return {};
     }),
   );
 
   router.delete(
     '/:participantId',
-    mutate('participant.deleted', async (tx, eventId, req) => {
+    mutate('participant.deleted', async (tx, { id: eventId }, req) => {
       const result = await tx
         .delete(participants)
         .where(

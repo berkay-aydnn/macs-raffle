@@ -62,7 +62,7 @@ const headerKey = (cell: string) =>
     .replaceAll('ı', 'i')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .replace(/[\s_-]+/gu, '');
+    .replace(/[^\p{L}\p{N}]+/gu, '');
 
 function header(cells: string[]) {
   const keys = cells.map(headerKey);
@@ -85,12 +85,14 @@ function header(cells: string[]) {
   );
   if (first < 0) return;
   const last = keys.findIndex((key) => ['soyad', 'soyadi', 'soyisim'].includes(key));
-  return { id, first, last, size: cells.length };
+  const ignored = cells.filter((cell, i) => cell && ![id, first, last].includes(i));
+  return { id, first, last, ignored, size: cells.length };
 }
 
 export type ParticipantImportRow =
   | { line: number; raw: string; name: string; externalId: string | null }
-  | { line: number; raw: string; message: string };
+  | { line: number; raw: string; message: string }
+  | { ignoredColumns: string[] };
 
 export function* parseParticipantCsv(input: string): Generator<ParticipantImportRow> {
   const text = input.replace(/^\uFEFF/u, '');
@@ -117,7 +119,10 @@ export function* parseParticipantCsv(input: string): Generator<ParticipantImport
     if (firstRecord) {
       firstRecord = false;
       layout = invalid ? undefined : header(cells);
-      if (layout) continue;
+      if (layout) {
+        if (layout.ignored.length) yield { ignoredColumns: layout.ignored };
+        continue;
+      }
     }
     if (invalid) {
       yield { line, raw, message: 'Tırnak kullanımı geçersiz.' };
