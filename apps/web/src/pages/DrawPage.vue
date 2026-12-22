@@ -444,9 +444,9 @@ onBeforeUnmount(() => {
     <div class="bar">
       <RouterLink
         class="btn btn-quiet"
-        :to="event?.status === 'READY' ? { name: 'setup', params: { id } } : { name: 'home' }"
+        :to="event?.status === 'READY' ? { name: 'setup', params: { id } } : { name: 'admin' }"
       >
-        {{ event?.status === 'READY' ? 'Hazırlık' : 'Ana sayfa' }}
+        {{ event?.status === 'READY' ? 'Hazırlık' : 'Çekilişler' }}
       </RouterLink>
       <div v-if="event" class="tools">
         <button

@@ -1,16 +1,18 @@
 # MACS Çekiliş
 
-[ESOGÜ Matematik ve Bilgisayar Bilimleri Topluluğu](https://www.macsclub.com.tr/) etkinliklerinde, katılımcı
-listesinden rastgele kazanan seçen web uygulaması.
+[ESOGÜ Matematik ve Bilgisayar Bilimleri Topluluğu](https://www.macsclub.com.tr/) etkinliklerinde, girişteki QR
+kodunu okutup kaydolanlar arasından rastgele kazanan seçen web uygulaması.
 
 ![Çekiliş ekranı](docs/media/cekilis.png)
 
-[Hesapsız demo](https://macs-raffle.vercel.app/demo) · [Sunum ekranının kısa videosu](docs/media/demo.mp4) (örnek adlarla) · [Hazırlık](docs/media/hazirlik.png) ·
+[Hesapsız demo](https://macs-raffle.vercel.app/demo) · [Sunum ekranının kısa videosu](docs/media/demo.mp4) (örnek adlarla) · [QR sayfası](docs/media/qr.png) ·
+[Kayıt formu](docs/media/kayit.png) · [Hazırlık](docs/media/hazirlik.png) ·
 [Sonuçlar](docs/media/sonuclar.png) · [Mobil](docs/media/mobil.png)
 
 ## Özellikler
 
-- Katılımcı ekleme: tek tek, metin yapıştırma, CSV (Türkçe Excel çıktısı dahil)
+- QR ile kayıt: girişteki kodu okutan herkes adını yazar ve listeye girer; telefon ve öğrenci numarası başına tek kayıt
+- Telefonu olmayanlar için elle ekleme: tek tek, metin yapıştırma, CSV (Türkçe Excel çıktısı dahil)
 - Birden çok ödül ya da ödülsüz isim seçimi
 - Çekilişten önce kilitlenen liste; bir kişi etkinlikte en fazla bir kez kazanır
 - Sunucuda, kriptografik rastgele üreteçle eşit olasılıklı seçim
@@ -38,7 +40,7 @@ npm run dev:db        # ayrı terminalde açık kalsın
 npm run db:migrate
 npm run user:create -- --username berk --role organizer   # şifreyi sorar
 npm run dev:api       # ayrı terminal
-npm run dev:web       # http://localhost:5173
+npm run dev:web       # http://localhost:5173/admin
 ```
 
 ## Testler

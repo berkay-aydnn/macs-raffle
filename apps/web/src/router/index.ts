@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import HomePage from '../pages/HomePage.vue';
 import { loadUser, user } from '../lib/session.ts';
 
 declare module 'vue-router' {
@@ -15,9 +14,28 @@ export const router = createRouter({
   history: createWebHistory(),
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
   routes: [
-    { path: '/', name: 'home', component: HomePage, meta: { public: true } },
     {
-      path: '/giris',
+      path: '/',
+      name: 'welcome',
+      component: () => import('../pages/WelcomePage.vue'),
+      meta: { public: true, bare: true },
+    },
+    // The address inside the QR code. Keep it short and never change it: posters are printed.
+    {
+      path: '/katil/:code',
+      name: 'join',
+      component: () => import('../pages/JoinPage.vue'),
+      props: true,
+      meta: { public: true, bare: true, title: 'Katıl' },
+    },
+    {
+      path: '/admin',
+      name: 'admin',
+      component: () => import('../pages/AdminPage.vue'),
+      meta: { title: 'Yönetim' },
+    },
+    {
+      path: '/admin/giris',
       name: 'login',
       component: () => import('../pages/LoginPage.vue'),
       meta: { public: true, title: 'Giriş' },
@@ -30,26 +48,36 @@ export const router = createRouter({
     },
     // DRAFT and READY events: details, participants, prizes, review on one stepper page (?adim=)
     {
-      path: '/etkinlik/:id/hazirlik',
+      path: '/admin/etkinlik/:id/hazirlik',
       name: 'setup',
       component: () => import('../pages/SetupPage.vue'),
       props: true,
       meta: { title: 'Hazırlık' },
     },
     {
-      path: '/etkinlik/:id/cekilis',
+      path: '/admin/etkinlik/:id/cekilis',
       name: 'draw',
       component: () => import('../pages/DrawPage.vue'),
       props: true,
       meta: { title: 'Çekiliş', bare: true },
     },
     {
-      path: '/etkinlik/:id/sonuclar',
+      path: '/admin/etkinlik/:id/sonuclar',
       name: 'results',
       component: () => import('../pages/ResultsPage.vue'),
       props: true,
       meta: { title: 'Sonuçlar' },
     },
+    {
+      path: '/admin/etkinlik/:id/qr',
+      name: 'qr',
+      component: () => import('../pages/QrPage.vue'),
+      props: true,
+      meta: { title: 'QR kayıt', bare: true },
+    },
+    // Addresses before /admin existed.
+    { path: '/giris', redirect: '/admin/giris' },
+    { path: '/etkinlik/:rest(.*)', redirect: (to) => `/admin${to.path}` },
     {
       path: '/presentation/:id',
       name: 'presentation',
@@ -67,10 +95,11 @@ export const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
-  if (to.name === 'presentation' || to.name === 'demo') return true;
+  // Phones and projectors have no session to load.
+  if (['welcome', 'join', 'presentation', 'demo'].includes(String(to.name))) return true;
   await loadUser();
   if (!to.meta.public && !user.value) return { name: 'login', query: { devam: to.fullPath } };
-  if (to.name === 'login' && user.value) return { name: 'home' };
+  if (to.name === 'login' && user.value) return { name: 'admin' };
   return true;
 });
 router.afterEach((to) => {

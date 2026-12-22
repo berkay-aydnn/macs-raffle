@@ -16,5 +16,5 @@ doğrudan içe aktarır.
 - **Tema:** Hazırlık ve sonuçlar açık (kar beyazı), çekiliş ve sunum lacivert (`.on-dark`). Koyu tema seçeneği yok.
 - **Dil:** Kısa, "siz" kipi. Emoji, süs ikonu, uydurma sayı yok.
 
-Sayfalar: [setup](pages/setup.md) · [draw](pages/draw.md) · [presentation](pages/presentation.md) ·
+Sayfalar: [join](pages/join.md) · [setup](pages/setup.md) · [draw](pages/draw.md) · [presentation](pages/presentation.md) ·
 [results](pages/results.md)

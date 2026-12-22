@@ -45,6 +45,8 @@ export const events = pgTable('events', {
   animationMs: integer('animation_ms').notNull().default(4000),
   soundEnabled: boolean('sound_enabled').notNull().default(false),
   maskNames: boolean('mask_names').notNull().default(false),
+  joinCode: text('join_code'),
+  registrationOpen: boolean('registration_open').notNull().default(false),
   createdAt: createdAt(),
   startedAt: at('started_at'),
   completedAt: at('completed_at'),
@@ -56,6 +58,7 @@ export const participants = pgTable('participants', {
   displayName: text('display_name').notNull(),
   normalizedName: text('normalized_name').notNull(),
   distinctConfirmed: boolean('distinct_confirmed').notNull().default(false),
+  deviceHash: text('device_hash'),
   createdAt: createdAt(),
 });
 export const prizes = pgTable('prizes', {

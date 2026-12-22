@@ -12,6 +12,7 @@ import { authRouter } from './modules/auth/router.ts';
 import { loadSession } from './modules/auth/session.ts';
 import { drawsRouter } from './modules/draws/router.ts';
 import { eventsRouter } from './modules/events/router.ts';
+import { joinRouter } from './modules/join/router.ts';
 import { presentationRouter } from './modules/presentation/router.ts';
 import { AppError } from './shared/http.ts';
 
@@ -134,8 +135,14 @@ export function createApp(context: Context): express.Express {
   const generalLimit = limiter(300, 'api:');
   // Every screen polls once a second and the whole hall may share one address.
   const presentationLimit = limiter(1800, 'presentation:');
+  // Everyone at the door may share the campus address, so this only stops a flood.
+  const joinLimit = limiter(1200, 'join:');
   api.use((req, res, next) => {
-    const limit = /^\/presentation(?:\/|$)/iu.test(req.path) ? presentationLimit : generalLimit;
+    const limit = /^\/presentation(?:\/|$)/iu.test(req.path)
+      ? presentationLimit
+      : /^\/join(?:\/|$)/iu.test(req.path)
+        ? joinLimit
+        : generalLimit;
     return limit(req, res, (error?: unknown) => {
       if (error && !(error instanceof AppError) && /^\/health\/?$/iu.test(req.path)) {
         next();
@@ -192,6 +199,7 @@ export function createApp(context: Context): express.Express {
     }
   });
   api.use('/presentation', presentationRouter(context));
+  api.use('/join', joinRouter(context));
   api.use(['/auth', '/events'], loadSession(context));
   api.use('/auth', authRouter(context));
   api.use('/events', eventsRouter(context), drawsRouter(context));

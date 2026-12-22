@@ -228,3 +228,31 @@ select {
 .prep-page .btn:active:not(:disabled) {
   border-color: var(--accent-ink);
 }
+
+/* Centred message or form on the winter scene: welcome, registration, QR. */
+.join-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 100dvh;
+  padding: var(--s5) var(--s4) var(--s7);
+  background: var(--navy-900);
+  color: var(--on-dark);
+  text-align: center;
+}
+.join-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--s4);
+  justify-items: center;
+  width: min(100%, 26rem);
+  margin-block: auto;
+  overflow-wrap: anywhere;
+}
+.join-inner > p {
+  color: var(--on-dark-muted);
+  font-size: var(--text-lg);
+}

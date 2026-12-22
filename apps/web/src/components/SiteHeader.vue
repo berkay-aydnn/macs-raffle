@@ -14,7 +14,7 @@ async function signOut() {
   error.value = '';
   try {
     await logout();
-    await router.replace({ name: 'home' });
+    await router.replace({ name: 'admin' });
   } catch (cause) {
     error.value = cause instanceof ApiError ? cause.message : 'Çıkış yapılamadı. Tekrar deneyin.';
   } finally {
@@ -26,7 +26,7 @@ async function signOut() {
 <template>
   <header class="site-header on-dark">
     <div class="container header-inner">
-      <RouterLink class="brand" :to="{ name: 'home' }" aria-label="MACS Çekiliş ana sayfa">
+      <RouterLink class="brand" :to="{ name: 'admin' }" aria-label="MACS Çekiliş yönetim">
         <img src="/macs-logo.png" width="40" height="40" alt="" />
         <span>Çekiliş</span>
       </RouterLink>

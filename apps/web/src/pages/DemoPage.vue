@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue';
-import { RouterLink } from 'vue-router';
 import { Maximize } from '@lucide/vue';
 import DemoStage from '../features/demo/DemoStage.vue';
 import { useProjectorScreen } from '../features/presentation/useProjectorScreen.ts';
@@ -14,7 +13,6 @@ const { fullscreen, canFullscreen, enterFullscreen } = useProjectorScreen();
   <div class="demo-page on-dark">
     <WinterScene ref="scene" fixed />
     <div class="bar">
-      <RouterLink class="btn btn-quiet" :to="{ name: 'home' }">Ana sayfa</RouterLink>
       <button
         v-if="canFullscreen && !fullscreen"
         class="btn btn-secondary"
@@ -48,8 +46,9 @@ const { fullscreen, canFullscreen, enterFullscreen } = useProjectorScreen();
 }
 .bar {
   display: flex;
-  justify-content: space-between;
+  justify-content: end;
   width: 100%;
+  min-height: var(--tap);
 }
 h1 {
   font-size: var(--text-lg);

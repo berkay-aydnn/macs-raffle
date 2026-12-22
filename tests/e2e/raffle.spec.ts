@@ -43,14 +43,20 @@ const csv = [
   '007,Işıl Doğan',
 ].join('\r\n');
 
-test('organizer runs a raffle from login to CSV', async ({ page, context }) => {
+test('people join by QR and the organizer runs the raffle to CSV', async ({
+  page,
+  context,
+  browser,
+}) => {
   const problems: string[] = [];
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
   page.on('pageerror', (error) => problems.push(error.message));
 
   await page.goto('/');
-  await review(page, 'landing');
-  await page.getByRole('main').getByRole('link', { name: 'Giriş yap' }).click();
+  await expect(page.getByText('QR kodunu telefonunuzla okutun')).toBeVisible();
+  await review(page, 'welcome');
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/admin\/giris/);
   await page.getByLabel('Kullanıcı adı').fill(E2E_USER);
   await page.getByLabel('Şifre').fill(E2E_PASSWORD);
   await review(page, 'login');
@@ -60,6 +66,37 @@ test('organizer runs a raffle from login to CSV', async ({ page, context }) => {
   await page.getByLabel('Çekiliş adı').fill('Kış Buluşması');
   await page.getByRole('button', { name: 'Çekilişi oluştur' }).click();
 
+  // The door: one screen shows the code, a phone registers through its address.
+  const poster = context.waitForEvent('page');
+  await page.getByRole('link', { name: 'QR kodunu göster' }).click();
+  const door = await poster;
+  await expect(door.getByRole('img', { name: 'Kayıt için QR kodu' })).toBeVisible();
+  await review(door, 'qr');
+  if (shots) await door.pdf({ path: `${shots}/qr.pdf`, format: 'A4' });
+  const id = page.url().match(/etkinlik\/([^/]+)/)![1]!;
+  const joinCode = await page.evaluate(
+    async (id) => (await (await fetch(`/api/events/${id}`)).json()).event.joinCode as string,
+    id,
+  );
+  const phoneContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const phone = await phoneContext.newPage();
+  await phone.goto(`/katil/${joinCode}`);
+  await review(phone, 'join-form');
+  await phone.getByLabel('Ad soyad').fill('Zeynep');
+  await phone.getByLabel('Öğrenci numarası').fill('152120191001');
+  await phone.getByRole('button', { name: 'Çekilişe katıl' }).click();
+  await expect(phone.getByText('Adınızı ve soyadınızı yazın.')).toBeVisible();
+  await phone.getByLabel('Ad soyad').fill('Zeynep Aksoy');
+  await phone.getByRole('button', { name: 'Çekilişe katıl' }).click();
+  await expect(phone.getByRole('heading', { name: 'Çekilişe katıldınız' })).toBeVisible();
+  await review(phone, 'join-done');
+  await phone.reload();
+  await expect(phone.getByRole('heading', { name: 'Çekilişe katıldınız' })).toBeVisible();
+  await expect(door.getByText('1 kişi katıldı')).toBeVisible();
+  await expect(page.getByText('1 kayıtlı')).toBeVisible();
+  await door.close();
+
+  await page.getByText('Elle ekle').click();
   await page.getByText('CSV dosyası', { exact: true }).first().click();
   await page
     .locator('input[type=file]')
@@ -68,15 +105,21 @@ test('organizer runs a raffle from login to CSV', async ({ page, context }) => {
   await expect(page.getByText('7 katılımcı eklenecek')).toBeVisible();
   await expect(page.getByText('1 tekrar, 0 hata')).toBeVisible();
   await page.getByRole('button', { name: 'Katılımcıları ekle' }).click();
-  await expect(page.getByText('7 kayıtlı')).toBeVisible();
+  await expect(page.getByText('8 kayıtlı')).toBeVisible();
 
   // Two people without an ID share a name: must be resolved before locking.
   await page.getByText('Metin yapıştır', { exact: true }).click();
   await page.getByLabel('Katılımcı adları').fill('Can Arı\n\n  Can   Arı \n');
   await page.locator('form:visible').getByRole('button', { name: 'Önizle' }).click();
   await page.getByRole('button', { name: 'Katılımcıları ekle' }).click();
-  await expect(page.getByText('9 kayıtlı')).toBeVisible();
+  await expect(page.getByText('10 kayıtlı')).toBeVisible();
   await review(page, 'setup-participants');
+  await page.getByRole('button', { name: 'Kaydı kapat' }).click();
+  await expect(page.getByRole('heading', { name: 'QR kaydı kapalı' })).toBeVisible();
+  await phoneContext.clearCookies();
+  await phone.reload();
+  await expect(phone.getByRole('heading', { name: 'Kayıtlar kapandı' })).toBeVisible();
+  await phoneContext.close();
   await page.getByRole('button', { name: 'Farklı kişiler: Can Arı' }).first().click();
   await expect(page.getByText('Adı netleştirin')).toHaveCount(0);
 
@@ -138,9 +181,9 @@ test('organizer runs a raffle from login to CSV', async ({ page, context }) => {
   expect(text).toContain(`1;Mekanik klavye;${winner};`);
   expect(text.trim().split('\r\n')).toHaveLength(4);
 
-  await page.goto('/');
+  await page.goto('/admin');
   await expect(page.getByRole('link', { name: /Kış Buluşması/ })).toBeVisible();
-  await review(page, 'home');
+  await review(page, 'admin');
   expect(problems).toEqual([]);
 });
 

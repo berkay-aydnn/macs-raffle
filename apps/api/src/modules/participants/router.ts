@@ -1,6 +1,6 @@
 import { Router, type Request, type RequestHandler } from 'express';
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
-import { LIMITS, cleanText, normalizeName, type ParticipantPage } from '@macs/shared';
+import { and, asc, count, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { LIMITS, cleanNumber, cleanText, normalizeName, type ParticipantPage } from '@macs/shared';
 import {
   bulkDeleteSchema,
   confirmDistinctSchema,
@@ -25,12 +25,16 @@ import {
 import { importParticipants, reopenNames } from './import.ts';
 
 const missing = () => new AppError('NOT_FOUND', 'Katılımcı bulunamadı.');
+/** Fingerprint of everyone in the event who has this name. */
+const nameGroup = (eventId: string, name: SQL) => sql<string | null>`(
+  SELECT md5(string_agg(g.id::text, ',' ORDER BY g.id)) FROM participants g
+  WHERE g.event_id = ${eventId} AND g.normalized_name = ${name})`;
 const escapeLike = (value: string) => value.replace(/[\\%_]/gu, '\\$&');
 
 function participantInput(body: unknown) {
   const input = parse(participantSchema, body);
   const displayName = cleanText(input.name);
-  const externalId = cleanText(input.externalId ?? '') || null;
+  const externalId = cleanNumber(input.externalId ?? '') || null;
   if (!displayName || displayName.includes('\0') || externalId?.includes('\0')) {
     throw new AppError('VALIDATION', 'Ad veya numara geçersiz.');
   }
@@ -71,6 +75,10 @@ export function participantsRouter({ db }: Context): Router {
             normalizedName: participants.normalizedName,
             externalId: participants.externalId,
             ambiguous,
+            group: sql<
+              string | null
+            >`CASE WHEN ${ambiguous} THEN ${nameGroup(eventId, sql`"participants"."normalized_name"`)} END`,
+            viaQr: sql<boolean>`${participants.deviceHash} IS NOT NULL`,
           })
           .from(participants)
           .where(condition)
@@ -180,8 +188,16 @@ export function participantsRouter({ db }: Context): Router {
   router.post(
     '/confirm-distinct',
     mutate('participants.distinct_confirmed', async (tx, event, req) => {
-      const { normalizedName, revision } = parse(confirmDistinctSchema, req.body);
-      requireRevision(event, revision);
+      const { normalizedName, group } = parse(confirmDistinctSchema, req.body);
+      const { rows } = await tx.execute<{ now: string | null }>(
+        sql`SELECT ${nameGroup(event.id, sql`${normalizedName}`)} AS now`,
+      );
+      if (!rows[0]!.now) throw missing();
+      if (rows[0]!.now !== group)
+        throw new AppError(
+          'STALE_REVISION',
+          'Bu ada sahip kişiler değişti. Güncel listeye bakıp yeniden onaylayın.',
+        );
       const result = await tx
         .update(participants)
         .set({ distinctConfirmed: true })

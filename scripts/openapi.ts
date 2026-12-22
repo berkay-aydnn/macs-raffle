@@ -50,6 +50,15 @@ const routes: Route[] = [
   ['put', `${event}/prizes/order`, 'Reorder prizes', 200, contract.prizeOrderSchema],
   ['patch', `${event}/prizes/{prizeId}`, 'Edit a prize', 200, contract.prizeSchema],
   ['delete', `${event}/prizes/{prizeId}`, 'Remove a prize', 200],
+  [
+    'post',
+    `${event}/registration`,
+    'Open or close QR registration',
+    200,
+    contract.registrationSchema,
+  ],
+  ['get', '/api/join/{code}', 'Registration form state', 200],
+  ['post', '/api/join/{code}', 'Register oneself', 200, contract.joinSchema],
   ['post', `${event}/lock`, 'Lock the list', 200, contract.revisionSchema],
   ['post', `${event}/unlock`, 'Unlock before the first draw', 200, contract.revisionSchema],
   ['post', `${event}/draw`, 'Draw winners', 200, contract.drawSchema],
@@ -71,11 +80,15 @@ for (const [method, path, summary, status, body] of routes) {
     name,
     in: 'path',
     required: true,
-    schema: uuid,
+    schema: name === 'code' ? { type: 'string' } : uuid,
   }));
   if (path.endsWith('/draw'))
     parameters.push({ name: 'Idempotency-Key', in: 'header', required: true, schema: uuid });
-  const open = path.endsWith('/login') || path.endsWith('/me') || path.endsWith('/health');
+  const open =
+    path.endsWith('/login') ||
+    path.endsWith('/me') ||
+    path.endsWith('/health') ||
+    path.includes('/join/');
   (paths[path] ??= {})[method] = {
     summary,
     security: open

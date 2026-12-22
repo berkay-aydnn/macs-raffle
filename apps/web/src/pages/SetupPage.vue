@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { api, ApiError } from '../lib/api.ts';
 import ConfirmAction from '../features/setup/ConfirmAction.vue';
+import { useEventRefresh } from '../features/join/useEventRefresh.ts';
 import EventNameForm from '../features/setup/EventNameForm.vue';
 import ParticipantStep from '../features/setup/ParticipantStep.vue';
 import PrizeStep from '../features/setup/PrizeStep.vue';
@@ -78,6 +79,13 @@ async function loadEvent() {
 }
 
 onMounted(loadEvent);
+useEventRefresh(
+  props.id,
+  () => !unavailable.value && event.value?.registrationOpen === true,
+  (fresh) => {
+    if (fresh.revision > event.value!.revision) void accept(fresh);
+  },
+);
 onBeforeUnmount(() => controller.abort());
 
 async function mutate<T>(operation: () => Promise<T>) {
@@ -139,7 +147,7 @@ async function deleteDraft() {
   if (unavailable.value) return;
   await mutate(async () => {
     await api(path, { method: 'DELETE' });
-    await router.replace({ name: 'home' });
+    await router.replace({ name: 'admin' });
   });
 }
 </script>

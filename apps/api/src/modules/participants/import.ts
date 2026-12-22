@@ -1,5 +1,11 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import { LIMITS, normalizeName, parseParticipantCsv, type ImportReport } from '@macs/shared';
+import {
+  LIMITS,
+  cleanNumber,
+  normalizeName,
+  parseParticipantCsv,
+  type ImportReport,
+} from '@macs/shared';
 import type { Tx } from '../../database/client.ts';
 import { participants } from '../../database/schema.ts';
 
@@ -76,7 +82,8 @@ export async function importParticipants(
       report.errors.push(row);
       continue;
     }
-    const { line, raw, name, externalId } = row;
+    const { line, raw, name } = row;
+    const externalId = row.externalId === null ? null : cleanNumber(row.externalId);
     const normalizedName = normalizeName(name);
     const knownName = externalId === null ? undefined : ids.get(externalId);
     let message: string;

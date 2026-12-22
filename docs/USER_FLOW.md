@@ -1,24 +1,34 @@
 # Kullanıcı akışı
 
-**Organizatör** çekilişi hazırlar ve yönetir. **Admin** tüm etkinlikleri görür. **Salon** yalnız sunum ekranını izler.
+**Katılımcı** girişteki QR kodunu okutup kaydolur. **Organizatör** çekilişi hazırlar ve yönetir. **Admin** tüm etkinlikleri görür. **Salon** yalnız sunum ekranını izler.
 
 ## Ana akış
 
-Giriş → Yeni çekiliş (yalnız ad) → Katılımcılar → Ödüller → Son kontrol ve kilit → Çekiliş → Sonuçlar
+Organizatör (`/admin`): Giriş → Yeni çekiliş (yalnız ad) → QR kodunu göster → Ödüller → Kaydı kapat → Son kontrol ve
+kilit → Çekiliş → Sonuçlar
+
+Katılımcı (`/katil/<kod>`): QR'ı okut → ad soyad ve öğrenci numarası → "Çekilişe katıldınız"
+
+`/` yalnız QR'ı okutmayı söyler. QR sayfası (`/admin/etkinlik/<id>/qr`) girişte tablette açık durur ya da yazdırılır;
+kayıtlı kişi sayısını canlı gösterir.
 
 Hazırlık tek sayfada üç adımdır (`?adim=`). Her değişiklik anında kaydedilir; geri dönmek veri kaybettirmez.
 
 ## Hata yolları
 
-| Durum                       | Davranış                                                           |
-| --------------------------- | ------------------------------------------------------------------ |
-| CSV'de hatalı satır         | Önizlemede satır numarası ve neden; geçerliler yine eklenebilir    |
-| Aynı ad, eksik numara       | "Farklı kişiler", numara ekle ya da kaldır; çözülmeden kilitlenmez |
-| Çekilişte bağlantı koptu    | "Tekrar dene" aynı istek anahtarını yollar, ikinci kazanan oluşmaz |
-| Animasyonda sayfa yenilendi | Kayıtlı sonuç gösterilir                                           |
-| Başka sekmede değişiklik    | Güncel hali yüklenir, kullanıcıya söylenir                         |
-| Sunum bağlantısı koptu      | Son görüntü kalır, bağlantı gelince güncel durum yüklenir          |
-| Sunum bağlantısı geçersiz   | Organizatörden yeni bağlantı istenmesi söylenir                    |
+| Durum                             | Davranış                                                           |
+| --------------------------------- | ------------------------------------------------------------------ |
+| Aynı telefon yeniden okuttu       | Yeni kayıt açılmaz, mevcut kayıt gösterilir                        |
+| Numara zaten kayıtlı              | Reddedilir, görevliye yönlendirilir                                |
+| Kayıt kapandı ya da kod yenilendi | Nedeni yazılır, güncel kodu okutması istenir                       |
+| Kayıt açıkken kilitleme           | Reddedilir, "QR kaydını kapatın" denir                             |
+| CSV'de hatalı satır               | Önizlemede satır numarası ve neden; geçerliler yine eklenebilir    |
+| Aynı ad, eksik numara             | "Farklı kişiler", numara ekle ya da kaldır; çözülmeden kilitlenmez |
+| Çekilişte bağlantı koptu          | "Tekrar dene" aynı istek anahtarını yollar, ikinci kazanan oluşmaz |
+| Animasyonda sayfa yenilendi       | Kayıtlı sonuç gösterilir                                           |
+| Başka sekmede değişiklik          | Güncel hali yüklenir, kullanıcıya söylenir                         |
+| Sunum bağlantısı koptu            | Son görüntü kalır, bağlantı gelince güncel durum yüklenir          |
+| Sunum bağlantısı geçersiz         | Organizatörden yeni bağlantı istenmesi söylenir                    |
 
 ## Mobil
 

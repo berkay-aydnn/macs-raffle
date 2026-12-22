@@ -17,14 +17,20 @@ export function sessionCookie(context: Context) {
 export const hashToken = (context: Context, token: string) =>
   createHmac('sha256', context.config.SESSION_SECRET).update(token).digest('hex');
 
-export function sessionHash(context: Context, req: Request): string | undefined {
-  const prefix = sessionCookie(context).name + '=';
+/** A 32-byte random token from a cookie we set, or undefined. */
+export function readCookie(req: Request, name: string): string | undefined {
+  const prefix = name + '=';
   const cookie = req.headers.cookie
     ?.split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(prefix));
   const token = cookie?.slice(prefix.length);
-  if (token && /^[A-Za-z0-9_-]{43}$/.test(token)) return hashToken(context, token);
+  return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : undefined;
+}
+
+export function sessionHash(context: Context, req: Request): string | undefined {
+  const token = readCookie(req, sessionCookie(context).name);
+  return token && hashToken(context, token);
 }
 
 export function loadSession(context: Context): RequestHandler {

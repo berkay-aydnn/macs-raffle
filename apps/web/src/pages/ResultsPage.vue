@@ -138,8 +138,8 @@ onMounted(load);
         <button class="btn btn-secondary" type="button" @click="print">
           <Printer :size="18" aria-hidden="true" /> Yazdır
         </button>
-        <RouterLink class="btn btn-secondary" :to="{ name: 'home' }">Yeni çekiliş</RouterLink>
-        <RouterLink class="btn btn-quiet" :to="{ name: 'home' }">Geçmiş çekilişler</RouterLink>
+        <RouterLink class="btn btn-secondary" :to="{ name: 'admin' }">Yeni çekiliş</RouterLink>
+        <RouterLink class="btn btn-quiet" :to="{ name: 'admin' }">Geçmiş çekilişler</RouterLink>
       </div>
 
       <section aria-labelledby="winners-title">

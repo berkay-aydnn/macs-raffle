@@ -36,7 +36,7 @@ export interface Prize {
 }
 
 export type ReadinessCode =
-  'NO_PARTICIPANTS' | 'NO_PRIZES' | 'AMBIGUOUS_NAMES' | 'TOO_MANY_WINNERS';
+  'REGISTRATION_OPEN' | 'NO_PARTICIPANTS' | 'NO_PRIZES' | 'AMBIGUOUS_NAMES' | 'TOO_MANY_WINNERS';
 
 export interface EventSummary {
   id: string;
@@ -56,6 +56,10 @@ export interface EventDetail extends EventSummary {
   soundEnabled: boolean;
   maskNames: boolean;
   participantListHash: string | null;
+  /** People can add themselves through the QR code. */
+  registrationOpen: boolean;
+  /** Last part of the address in the QR code. Null until registration is first opened. */
+  joinCode: string | null;
   startedAt: string | null;
   prizes: Prize[];
   /** First prize by drawOrder that still has winners to draw. */
@@ -72,6 +76,18 @@ export interface Participant {
   externalId: string | null;
   /** Same normalized name as someone else, an ID is missing, nobody confirmed they differ. */
   ambiguous: boolean;
+  /** Stands for everyone who shares this name right now; null when nothing is unclear. */
+  group: string | null;
+  /** Registered by scanning the QR code; false when an organizer added the row. */
+  viaQr: boolean;
+}
+
+/** What a phone sees after scanning the code. Nothing about anyone else. */
+export interface JoinState {
+  eventName: string;
+  open: boolean;
+  /** This phone's registration. */
+  me: { name: string } | null;
 }
 export interface ParticipantPage {
   items: Participant[];
@@ -204,6 +220,12 @@ export function cleanText(value: string): string {
     .normalize('NFC')
     .replace(/[\s\u200b]+/gu, ' ')
     .trim();
+}
+export const STUDENT_NO = /^[0-9]{5,15}$/u;
+/** Student numbers are stored without spaces, so one person is found however the number was typed. */
+export function cleanNumber(value: string): string {
+  const compact = value.replace(/[\s\u200b]+/gu, '');
+  return STUDENT_NO.test(compact) ? compact : cleanText(value);
 }
 /** "Deniz Can Yılmaz" -> "Deniz C. Y." */
 export function maskName(value: string): string {

@@ -23,3 +23,17 @@ Aynı turda makaranın son adı da kısaltıldı ve `zod` tarayıcı paketinden 
 - 3 saniyelik bekleme ekrandadır; sunucu yalnız açıklanma anını zorunlu tutar.
 - Vercel'de her örnek veritabanına en çok 5 bağlantı açar; örnek sayısı arttıkça toplam büyür.
 - Denenmedi: gerçek salon ağı, fiziksel projeksiyon, işlem ortasında sunucunun kapanması, yedekten geri yükleme.
+
+## 1.2.0: QR kaydı ve `/admin`
+
+Farklı modelde tek kontrol (2026-12-22). Yüksek bulgu yok.
+
+| Önem  | Bulgu                                                                 | Sonuç                                                                   |
+| ----- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Orta  | Kayıt sürerken adaş onayı her yeni kayıtta reddediliyordu             | Düzeltildi: onay yalnız o addaki kişilere bağlı                         |
+| Orta  | Yavaş ağda canlı yenileme listeyi ve açık formu düşürebiliyordu       | Düzeltildi: yenilemeler birleşir, hatada liste kalır                    |
+| Orta  | Çerez saklamayan tarayıcıda tekrar gönderim ikinci kayıt açabiliyordu | Düzeltildi: çerez geri gelmezse kayıt yazılmaz, görevliye yönlendirilir |
+| Orta  | Oturumu biten QR ekranı eski kodu gösterebiliyordu                    | Düzeltildi: erişim kaybında kod kalkar, giriş istenir                   |
+| Düşük | Boşluklu yazılmış numara ayrı kişi sayılıyordu                        | Düzeltildi: rakam numaralar boşluksuz saklanır                          |
+
+Denenmedi: gerçek telefon, yazıcı, projeksiyon, salon ağı.

@@ -96,6 +96,8 @@ export async function getEventDetail(
   const plannedWinners = prizeRows.reduce((sum, prize) => sum + prize.quantity, 0);
   const winnerCount = prizeRows.reduce((sum, prize) => sum + prize.drawn, 0);
   const readiness: EventDetail['readiness'] = [];
+  if (event.registrationOpen)
+    readiness.push({ code: 'REGISTRATION_OPEN', message: 'QR kaydını kapatın.' });
   if (participantCount === 0)
     readiness.push({ code: 'NO_PARTICIPANTS', message: 'Katılımcı ekleyin.' });
   if (plannedWinners === 0)
@@ -121,6 +123,8 @@ export async function getEventDetail(
     soundEnabled: event.soundEnabled,
     maskNames: event.maskNames,
     participantListHash: event.participantListHash,
+    registrationOpen: event.registrationOpen,
+    joinCode: event.joinCode,
     createdAt: event.createdAt.toISOString(),
     startedAt: event.startedAt?.toISOString() ?? null,
     completedAt: event.completedAt?.toISOString() ?? null,

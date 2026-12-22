@@ -53,7 +53,7 @@ it('previews, imports, reports duplicates and resolves Turkish same-name issues'
 
   const confirmed = await api
     .post(`${path}/confirm-distinct`)
-    .send({ normalizedName: 'ışık şen', revision: 1 })
+    .send({ normalizedName: 'ışık şen', group: after.body.items[0].group })
     .expect(200);
   expect(confirmed.body.event.readiness).not.toContainEqual(
     expect.objectContaining({ code: 'AMBIGUOUS_NAMES' }),
@@ -79,21 +79,27 @@ it('previews, imports, reports duplicates and resolves Turkish same-name issues'
 });
 
 it('asks again when someone joins a confirmed group of namesakes', async () => {
-  const { api, id, path } = await setup();
+  const { api, path } = await setup();
   const open = async () =>
     (await api.get(path).query({ filter: 'issues' }).expect(200)).body.total as number;
-  const confirm = async (revision?: number) =>
-    api.post(`${path}/confirm-distinct`).send({
-      normalizedName: 'ali yılmaz',
-      revision: revision ?? (await api.get(`/api/events/${id}`)).body.event.revision,
-    });
+  const seen = async () =>
+    (await api.get(path).query({ filter: 'issues' }).expect(200)).body.items[0].group as string;
+  const confirm = async (group?: string) =>
+    api
+      .post(`${path}/confirm-distinct`)
+      .send({ normalizedName: 'ali yılmaz', group: group ?? (await seen()) });
   await api.post(`${path}/import`).send({ text: 'Ali Yılmaz\nAli Yılmaz' }).expect(200);
 
   // Another tab adds a third record before the confirmation arrives.
+  const before = await seen();
   await api.post(path).send({ name: 'Ali Yılmaz' }).expect(201);
-  expect((await confirm(1)).body.error.code).toBe('STALE_REVISION');
+  expect((await confirm(before)).body.error.code).toBe('STALE_REVISION');
   expect(await open()).toBe(3);
-  expect((await confirm()).status).toBe(200);
+  // Someone with another name does not disturb the question.
+  const current = await seen();
+  await api.post(path).send({ name: 'Ece Kaya', externalId: '152 120 7' }).expect(201);
+  expect((await api.get(path).query({ q: '1521207' })).body.items[0].name).toBe('Ece Kaya');
+  expect((await confirm(current)).status).toBe(200);
   expect(await open()).toBe(0);
 
   const text = '101;Ali Yılmaz';

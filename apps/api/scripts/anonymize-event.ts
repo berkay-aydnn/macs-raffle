@@ -20,7 +20,8 @@ export async function anonymizeEvent(db: Database, eventId: string): Promise<num
       UPDATE participants p
       SET display_name = 'Silinmiş katılımcı ' || n.number,
           normalized_name = 'Silinmiş katılımcı ' || n.number,
-          external_participant_id = NULL
+          external_participant_id = NULL,
+          device_hash = NULL
       FROM (SELECT id, row_number() OVER (ORDER BY id) AS number
             FROM participants WHERE event_id = ${eventId}) n
       WHERE p.id = n.id`);

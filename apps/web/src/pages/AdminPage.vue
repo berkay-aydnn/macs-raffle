@@ -4,11 +4,8 @@ import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 
 import { RouterLink, useRouter } from 'vue-router';
 import { api, ApiError } from '../lib/api.ts';
 import { user } from '../lib/session.ts';
-import DemoStage from '../features/demo/DemoStage.vue';
-import WinterScene from '../features/winter/WinterScene.vue';
 
 const router = useRouter();
-const scene = useTemplateRef('scene');
 const events = ref<EventSummary[]>([]);
 const loading = ref(false);
 const loadError = ref('');
@@ -140,32 +137,7 @@ async function createEvent() {
 </script>
 
 <template>
-  <div v-if="!user">
-    <section class="hero on-dark">
-      <WinterScene ref="scene" />
-      <div class="container hero-inner">
-        <div class="intro prep-stack">
-          <h1>MACS Çekiliş</h1>
-          <p>Kış etkinliğimizin çekilişi burada yapılıyor. Hesap açmadan deneyin.</p>
-          <div class="prep-actions">
-            <RouterLink class="btn btn-draw" :to="{ name: 'demo' }">Demoyu tam ekran aç</RouterLink>
-            <RouterLink class="btn btn-secondary" :to="{ name: 'login' }">Giriş yap</RouterLink>
-          </div>
-        </div>
-        <div class="preview"><DemoStage @reveal="scene?.burst()" /></div>
-      </div>
-    </section>
-    <section class="container rules prep-stack">
-      <h2>Nasıl işler?</h2>
-      <ul>
-        <li>Katılımcı listesi çekilişten önce kilitlenir.</li>
-        <li>Her kişi bir etkinlikte en fazla bir kez kazanır.</li>
-        <li>Her çekiliş kayda alınır.</li>
-      </ul>
-    </section>
-  </div>
-
-  <div v-else class="prep-page event-home prep-stack">
+  <div class="prep-page event-home prep-stack">
     <div class="home-heading prep-actions">
       <h1>Çekilişler</h1>
       <button
@@ -276,55 +248,6 @@ async function createEvent() {
 </template>
 
 <style scoped>
-.hero {
-  position: relative;
-  background: var(--navy-900);
-  color: var(--on-dark);
-}
-.hero-inner {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  gap: var(--s6);
-  align-items: center;
-  padding-block: var(--s7) clamp(6rem, 18vh, 11rem);
-}
-.intro h1 {
-  font: 700 clamp(2.25rem, 1.5rem + 3.2vw, 4rem) / 1.1 var(--font-mono);
-}
-.intro p {
-  max-width: 32ch;
-  color: var(--on-dark-muted);
-  font-size: var(--text-lg);
-}
-.intro .prep-actions {
-  gap: var(--s3);
-  margin-block-start: var(--s3);
-}
-.preview {
-  --reel-row: 3.75rem;
-  min-width: 0;
-  padding: var(--s5) var(--s4);
-  border: 1px solid var(--line-dark);
-  border-radius: var(--radius-card);
-  background: rgb(11 29 56 / 72%);
-}
-.rules {
-  padding-block: var(--s6) var(--s7);
-}
-@media (min-width: 56rem) {
-  .hero-inner {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  }
-}
-.rules ul {
-  display: grid;
-  gap: var(--s2);
-  padding-inline-start: var(--s5);
-}
-.rules li::marker {
-  color: var(--accent-ink);
-}
 .home-heading {
   justify-content: space-between;
 }

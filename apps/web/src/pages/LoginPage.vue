@@ -15,16 +15,17 @@ const fields = ref<Record<string, string>>({});
 const errorSummary = useTemplateRef('errorSummary');
 
 function returnPath(value: unknown) {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return '/';
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//'))
+    return '/admin';
   try {
     const target = new URL(value, window.location.origin);
     if (target.origin === window.location.origin && !target.pathname.startsWith('//')) {
       return target.pathname + target.search + target.hash;
     }
   } catch {
-    return '/';
+    return '/admin';
   }
-  return '/';
+  return '/admin';
 }
 
 async function submit() {
@@ -54,7 +55,7 @@ async function submit() {
   <div class="night">
     <WinterScene />
     <div class="prep-page login prep-stack">
-      <h1>Giriş yap</h1>
+      <h1>Yönetici girişi</h1>
       <form class="prep-stack" :aria-busy="busy" @submit.prevent="submit">
         <p v-if="error" ref="errorSummary" class="notice notice-error" tabindex="-1" role="alert">
           {{ error }}

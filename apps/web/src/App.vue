@@ -25,7 +25,7 @@ function setRobots(noindex: boolean) {
 watch(
   () => route.name,
   (name) => {
-    if (name) setRobots(name !== 'home');
+    if (name) setRobots(name !== 'welcome');
   },
   { immediate: true },
 );

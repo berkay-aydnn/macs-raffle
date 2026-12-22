@@ -7,6 +7,7 @@ const props = defineProps<{
   title: string;
   message: string;
   label: string;
+  busyLabel?: string;
   action: () => Promise<void>;
 }>();
 const emit = defineEmits<{ close: [] }>();
@@ -44,7 +45,7 @@ async function confirm() {
           Vazgeç
         </button>
         <button class="btn btn-danger" type="submit" :disabled="busy">
-          {{ busy ? 'Siliniyor…' : label }}
+          {{ busy ? (busyLabel ?? 'Siliniyor…') : label }}
         </button>
       </div>
     </form>

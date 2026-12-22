@@ -1,8 +1,13 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { asc, desc, eq, sql } from 'drizzle-orm';
 import { LIMITS, type EventStatus } from '@macs/shared';
-import { createEventSchema, revisionSchema, updateEventSchema } from '@macs/shared/schemas';
+import {
+  createEventSchema,
+  registrationSchema,
+  revisionSchema,
+  updateEventSchema,
+} from '@macs/shared/schemas';
 import type { Context } from '../../context.ts';
 import { events, participants } from '../../database/schema.ts';
 import { AppError, parse, requireUser } from '../../shared/http.ts';
@@ -16,6 +21,9 @@ import {
   requireStatus,
   updateEvent,
 } from './event-access.ts';
+
+/** 96 random bits. Short, so the QR code stays coarse and scans from a distance. */
+const newJoinCode = () => randomBytes(12).toString('base64url');
 
 export function eventsRouter(context: Context): Router {
   const { db } = context;
@@ -52,7 +60,13 @@ export function eventsRouter(context: Context): Router {
     const event = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(events)
-        .values({ ...input, animationMs: LIMITS.animationDefaultMs, createdBy: user.id })
+        .values({
+          ...input,
+          animationMs: LIMITS.animationDefaultMs,
+          createdBy: user.id,
+          joinCode: newJoinCode(),
+          registrationOpen: true,
+        })
         .returning({ id: events.id });
       await audit(tx, { actorId: user.id, eventId: row!.id, action: 'event.created' });
       return getEventDetail(tx, user, row!.id);
@@ -81,6 +95,28 @@ export function eventsRouter(context: Context): Router {
       }
       await updateEvent(tx, eventId, input);
       await audit(tx, { actorId: user.id, eventId, action: 'event.updated' });
+      return getEventDetail(tx, user, eventId);
+    });
+    res.json({ event });
+  });
+
+  router.post('/:id/registration', async (req, res) => {
+    const user = requireUser(req);
+    const eventId = req.params.id;
+    const { open, renewCode } = parse(registrationSchema, req.body);
+    const event = await db.transaction(async (tx) => {
+      const row = await lockEvent(tx, user, eventId);
+      requireStatus(row, 'DRAFT');
+      await updateEvent(tx, eventId, {
+        registrationOpen: open,
+        joinCode: renewCode || !row.joinCode ? newJoinCode() : row.joinCode,
+      });
+      await audit(tx, {
+        actorId: user.id,
+        eventId,
+        action: open ? 'registration.opened' : 'registration.closed',
+        metadata: { renewCode },
+      });
       return getEventDetail(tx, user, eventId);
     });
     res.json({ event });

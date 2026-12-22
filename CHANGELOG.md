@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 - 2026-12-22
+
+- QR registration: everyone who scans the code at the entrance adds themselves, one registration per phone and per
+  student number; a printable, full-screen QR page shows the live count
+- Registration is opened, closed and its code renewed by the organizer; a list cannot be locked while it is open
+- Management moved under `/admin` (old addresses redirect); the landing page is gone, `/` only asks to scan the code
+- Manual and CSV entry remain for people without a phone and are labelled in the list
+
 ## 1.1.0 - 2026-12-22
 
 - Winter event theme: night scene with falling snow, larger winner name, snow burst on the reveal

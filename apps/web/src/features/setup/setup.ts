@@ -11,6 +11,7 @@ export const steps = [
 export type Step = (typeof steps)[number]['key'];
 
 export const issueSteps: Record<ReadinessCode, Step> = {
+  REGISTRATION_OPEN: 'katilimcilar',
   NO_PARTICIPANTS: 'katilimcilar',
   AMBIGUOUS_NAMES: 'katilimcilar',
   NO_PRIZES: 'oduller',

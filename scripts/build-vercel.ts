@@ -56,7 +56,7 @@ await json('config.json', {
       continue: true,
     },
     {
-      src: '/(?:etkinlik|presentation|giris)(?:/.*)?',
+      src: '/(?:admin|katil|etkinlik|presentation|giris)(?:/.*)?',
       headers: { 'X-Robots-Tag': 'noindex' },
       continue: true,
     },
