@@ -13,6 +13,7 @@
 - The closing screen fits long winner lists and also names winners drawn on another device
 - A series of draws keeps its pace while the organizer looks at another tab
 - "Sunum ekranını aç" and "Bağlantıyı kopyala" create a new link each time, so a revoked or expired one is never handed out
+- The projector no longer announces a finished raffle when the only prize is deleted before the start
 - When a session ends in an open tab, the preparation page and the raffle list also lead to the login page and back
 - Adding or editing a participant with a number that is already used says whose it is
 - CSV import prefers the "Öğrenci No" column to a "No" or "ID" column, drops the numbering of a pasted list, and refuses

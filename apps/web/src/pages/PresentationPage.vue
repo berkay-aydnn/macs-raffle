@@ -145,12 +145,13 @@ onBeforeUnmount(() => {
           :prize-name="latest[0]!.prizeName"
         />
         <div v-else class="waiting">
-          <template v-if="finished || !view.prize">
+          <template v-if="finished">
             <p class="big">Çekiliş tamamlandı</p>
             <p class="sub">
               <span class="num">{{ view.totalWinners }}</span> kazanan
             </p>
           </template>
+          <p v-else-if="!view.prize" class="big">Çekiliş birazdan başlayacak</p>
           <template v-else>
             <p class="big">{{ view.prize.name }}</p>
             <p class="sub">
