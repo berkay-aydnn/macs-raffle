@@ -17,8 +17,8 @@ Panel, sonuç ve sunum adresleri `noindex` başlığı alır; asıl koruma oturu
 
 |          | Performans | Erişilebilirlik | En iyi uygulama | SEO | LCP    | CLS | TBT  |
 | -------- | ---------- | --------------- | --------------- | --- | ------ | --- | ---- |
-| Mobil    | 99         | 100             | 92              | 100 | 1,8 sn | 0   | 0 ms |
-| Masaüstü | 100        | 100             | 92              | 100 | 0,3 sn | 0   | 0 ms |
+| Mobil    | 100        | 100             | 100             | 100 | 1,4 sn | 0   | 0 ms |
+| Masaüstü | 100        | 100             | 100             | 100 | 0,4 sn | 0   | 0 ms |
 
-INP gerçek kullanıcı verisi ister, **ölçülmedi**. "En iyi uygulama" puanını düşüren CSP uyarısı `zod`'un tarayıcı
-paketine girmesindendi; paket ayrıldı.
+INP gerçek kullanıcı verisi ister, **ölçülmedi**. İlk ölçümde "En iyi uygulama" 92 idi; nedeni `zod`'un tarayıcı
+paketindeki CSP uyarısıydı, paket ayrılınca kalktı.
