@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 - 2026-12-22
+
+- Several winners of one prize are drawn one after another with a single click, each with its own animation; those
+  already drawn gather at the side while the stage stays in the middle. The series can be stopped between two draws
+- The closing screen shows each prize on its own card with its winners; cards appear one after another
+- Other winners are listed only on that closing screen; the permanent panel is gone
+- The animation can no longer be skipped, neither with a button nor with Escape
+
 ## 1.3.1 - 2026-12-22
 
 - "20 örnek kişi ekle" adds made-up people for a rehearsal, one more click removes them; the last check warns about them

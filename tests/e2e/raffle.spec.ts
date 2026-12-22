@@ -173,12 +173,27 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   await review(page, 'draw-result');
   await review(projector, 'presentation-result');
 
+  // Earlier winners are kept for the closing screen.
   await page.reload();
-  await expect(page.getByText(winner).first()).toBeVisible();
+  await expect(page.getByText('0 / 2 çekildi')).toBeVisible();
+  await expect(page.getByText(winner)).toHaveCount(0);
 
-  // Second prize: both winners at once, animation skipped.
   const eventId = page.url().match(/etkinlik\/([^/]+)/)![1]!;
-  await drawAll(page);
+  // One click draws both winners of the second prize, one after the other, around a stage that stays put.
+  const middle = () =>
+    page.locator('.area').evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return Math.round(box.left + box.width / 2 - document.documentElement.clientWidth / 2);
+    });
+  expect(await middle()).toBe(0);
+  await page.getByLabel(/Kalanların hepsi, sırayla/).check();
+  await page.getByRole('button', { name: 'Çekilişi başlat' }).click();
+  for (const place of [1, 2])
+    for (const screen of [page, projector])
+      await expect(screen.locator('.side li')).toHaveCount(place, { timeout: 20_000 });
+  expect(await middle()).toBe(0);
+  await review(page, 'draw-series');
+  await review(projector, 'presentation-series');
   const results = await page.evaluate<Results, string>(
     async (id) => (await fetch(`/api/events/${id}/results`)).json(),
     eventId,
@@ -214,26 +229,6 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   await review(page, 'admin');
   expect(problems).toEqual([]);
 });
-
-/** Draws one by one until the finish button appears. */
-async function drawAll(page: Page) {
-  const finish = page.getByRole('button', { name: 'Kazananları göster' });
-  const start = page.getByRole('button', { name: 'Çekilişi başlat' });
-  for (let i = 0; i < 5 && !(await finish.isVisible()); i++) {
-    const next = page.getByRole('button', { name: 'Sıradaki çekiliş' });
-    await expect(async () => {
-      if (await next.isVisible()) await next.click();
-      await expect(start).toBeVisible({ timeout: 500 });
-    }).toPass();
-    await expect(async () => {
-      await start.click({ timeout: 500 });
-      await expect(start).toBeHidden({ timeout: 500 });
-    }).toPass();
-    await page.getByRole('button', { name: 'Animasyonu geç' }).click();
-    await expect(page.locator('p.winner')).toBeVisible();
-  }
-  await expect(finish).toBeVisible();
-}
 
 test('reduced motion shows a calm state and the projector rejects a bad link', async ({
   browser,

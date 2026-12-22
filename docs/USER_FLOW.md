@@ -37,7 +37,8 @@ Aynı akış 360 px'ten itibaren tek sütundur. Organizatör çekilişi telefond
 ## Sunum
 
 Son ödülden sonra "Kazananları göster" çekilişi tamamlar; organizatör ve sunum ekranı bütün kazananları birlikte gösterir.
-Yönetim sayfasına yalnız "Sonuç listesi ve CSV" ile geçilir. Kazananlar çekiliş boyunca sağda ödülleriyle listelenir.
+Yönetim sayfasına yalnız "Sonuç listesi ve CSV" ile geçilir. Bir ödülün birden çok kazananı varsa tek tıklamayla
+sırayla çekilir, çıkanlar yanda birikir; tam liste yalnız bu ekranda çıkar.
 
 Çekiliş ekranındaki "Sunum ekranını aç" 24 saatlik salt okunur bir bağlantı üretir. Projeksiyona bağlı bilgisayarda
-açılır, tam ekran yapılır. Animasyon sonunda kazanan kendiliğinden görünür; organizatör animasyonu atlarsa sunum da atlar.
+açılır, tam ekran yapılır. Animasyon sonunda kazanan kendiliğinden görünür; animasyon atlanamaz.

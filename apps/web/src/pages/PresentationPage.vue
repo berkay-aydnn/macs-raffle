@@ -4,9 +4,9 @@ import { Maximize } from '@lucide/vue';
 import { maskName, type PresentationState, type PresentationWinner } from '@macs/shared';
 import CountdownDigit from '../features/draw/CountdownDigit.vue';
 import NameReel from '../features/draw/NameReel.vue';
+import PrizeWinners from '../features/draw/PrizeWinners.vue';
 import WinnerReveal from '../features/draw/WinnerReveal.vue';
 import WinnersBoard from '../features/draw/WinnersBoard.vue';
-import WinnersPanel from '../features/draw/WinnersPanel.vue';
 import { prefersReducedMotion } from '../features/draw/motionPreference.ts';
 import { countdownMs, LAND_MS, type DrawUiState } from '../features/draw/timeline.ts';
 import { useCountdown } from '../features/draw/useCountdown.ts';
@@ -86,17 +86,30 @@ const winners = computed(() =>
   })),
 );
 const listed = (w: PresentationWinner) => ({ ...w, detail: w.hint && `…${w.hint}` });
-/** Newest first. A winner still on the reel stays out until the stage has shown the name. */
-const panel = computed(() => {
+/** For the closing screen only: during the raffle the stage belongs to one draw. */
+const everyone = computed(() => [...latest.value, ...(view.value?.recent ?? [])].map(listed));
+/** Several winners for one prize are drawn one by one; those already announced gather at the side. */
+const series = computed(() => {
+  const prize = view.value?.prize;
+  if (!prize || prize.quantity < 2) return null;
+  // Known to this page, but still on the reel.
   const landing = view.value?.phase === 'result' && animating.value;
-  const newest = landing ? [] : [...latest.value].reverse();
-  return [...newest, ...(view.value?.recent ?? [])].map(listed);
+  return {
+    ...prize,
+    winners: everyone.value
+      .filter(
+        (w) =>
+          w.prizeName === prize.name &&
+          !(landing && latest.value.some((l) => l.sequenceNumber === w.sequenceNumber)),
+      )
+      .sort((a, b) => a.sequenceNumber - b.sequenceNumber),
+  };
 });
 const finished = computed(
   () => view.value?.status === 'COMPLETED' || view.value?.status === 'ARCHIVED',
 );
 
-const closing = computed(() => finished.value && !animating.value && panel.value.length > 0);
+const closing = computed(() => finished.value && !animating.value && everyone.value.length > 0);
 watch(closing, (now) => now && scene.value?.burst());
 
 onBeforeUnmount(() => {
@@ -120,41 +133,43 @@ onBeforeUnmount(() => {
       <img class="logo" src="/macs-logo.png" width="96" height="96" alt="MACS" />
       <h1 class="event">{{ view.eventName }}</h1>
 
-      <div v-if="closing" class="middle"><WinnersBoard :winners="panel" /></div>
-      <div v-else class="body" :class="{ split: panel.length }">
-        <div class="middle">
-          <template v-if="animating">
-            <p class="prize">{{ view.prize?.name }}</p>
-            <p v-if="calm" class="big" role="status">Çekiliş yapılıyor</p>
-            <CountdownDigit v-else-if="count" :value="count" />
-            <NameReel v-else ref="reel" />
+      <div v-if="closing" class="middle"><WinnersBoard :winners="everyone" /></div>
+      <div v-else class="middle" :class="{ multi: series }">
+        <template v-if="animating">
+          <p class="prize">{{ view.prize?.name }}</p>
+          <p v-if="calm" class="big" role="status">Çekiliş yapılıyor</p>
+          <CountdownDigit v-else-if="count" :value="count" />
+          <NameReel v-else ref="reel" />
+        </template>
+        <WinnerReveal
+          v-else-if="stage === 'RESULT' && latest.length"
+          :winners="winners"
+          :prize-name="latest[0]!.prizeName"
+        />
+        <div v-else class="waiting">
+          <template v-if="finished || !view.prize">
+            <p class="big">Çekiliş tamamlandı</p>
+            <p class="sub">
+              <span class="num">{{ view.totalWinners }}</span> kazanan
+            </p>
           </template>
-          <WinnerReveal
-            v-else-if="stage === 'RESULT' && latest.length"
-            :winners="winners"
-            :prize-name="latest[0]!.prizeName"
-          />
-          <div v-else class="waiting">
-            <template v-if="finished || !view.prize">
-              <p class="big">Çekiliş tamamlandı</p>
-              <p class="sub">
-                <span class="num">{{ view.totalWinners }}</span> kazanan
-              </p>
-            </template>
-            <template v-else>
-              <p class="big">{{ view.prize.name }}</p>
-              <p class="sub">
-                <span class="num">{{ view.prize.drawn }} / {{ view.prize.quantity }}</span> çekildi
-              </p>
-              <p class="sub">
-                Kalan katılımcı: <span class="num">{{ view.remainingParticipants }}</span>
-              </p>
-              <p class="sub">Çekiliş birazdan başlayacak</p>
-            </template>
-          </div>
+          <template v-else>
+            <p class="big">{{ view.prize.name }}</p>
+            <p class="sub">
+              <span class="num">{{ view.prize.drawn }} / {{ view.prize.quantity }}</span> çekildi
+            </p>
+            <p class="sub">
+              Kalan katılımcı: <span class="num">{{ view.remainingParticipants }}</span>
+            </p>
+            <p class="sub">Çekiliş birazdan başlayacak</p>
+          </template>
         </div>
-
-        <WinnersPanel v-if="panel.length" class="side" :winners="panel" />
+        <PrizeWinners
+          v-if="series && series.winners.length"
+          :prize="series.name"
+          :quantity="series.quantity"
+          :winners="series.winners"
+        />
       </div>
     </template>
 
@@ -185,7 +200,7 @@ onBeforeUnmount(() => {
   color: var(--on-dark);
   text-align: center;
 }
-.screen > :is(.center, .event, .middle, .body) {
+.screen > :is(.center, .event, .middle) {
   position: relative;
   z-index: 1;
 }
@@ -208,17 +223,6 @@ onBeforeUnmount(() => {
   width: 4rem;
   height: auto;
 }
-.body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s5);
-  width: 100%;
-}
-.side {
-  --panel-name: clamp(var(--text-lg), 1.5vw, 2rem);
-}
 @media (min-width: 48rem) {
   .logo {
     position: absolute;
@@ -230,13 +234,6 @@ onBeforeUnmount(() => {
     max-width: calc(100% - 2 * clamp(5rem, 8vw, 10rem));
   }
 }
-@media (min-width: 75rem) {
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(18rem, 23vw, 30rem);
-    align-items: center;
-  }
-}
 .middle {
   display: flex;
   flex-direction: column;
@@ -244,7 +241,14 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: var(--s5);
   flex: 1;
-  width: min(100%, 100rem);
+  width: 100%;
+}
+/* Equal room on both sides: the stage stays in the exact middle, with or without the list. */
+@media (min-width: 60rem) {
+  .multi {
+    --side: clamp(13rem, 20vw, 26rem);
+    padding-inline: calc(var(--side) + var(--s5));
+  }
 }
 .waiting {
   display: grid;
