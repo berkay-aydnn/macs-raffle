@@ -73,7 +73,7 @@ async function save() {
           inputmode="decimal"
           :min="LIMITS.animationMinMs / 1000"
           :max="LIMITS.animationMaxMs / 1000"
-          step="0.001"
+          step="0.5"
           required
           :aria-invalid="Boolean(fields.animationMs)"
           :aria-describedby="fields.animationMs ? 'animation-error' : undefined"

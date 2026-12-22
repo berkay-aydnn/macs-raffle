@@ -10,6 +10,8 @@ import { audit, lockEvent } from '../events/event-access.ts';
 
 const REEL_NAMES = 16;
 const RECENT_WINNERS = 12;
+/** The closing screen lists everyone; more would not fit a projector anyway. */
+const FINAL_WINNERS = 200;
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -121,6 +123,14 @@ export async function getPresentationState(
           FROM draw_requests WHERE event_id = ${eventId}`)
       ).rows[0]!;
 
+      // An early COMPLETED would announce that the running draw is the last one.
+      const status =
+        totals.hidden > 0 && (event.status === 'COMPLETED' || event.status === 'ARCHIVED')
+          ? 'ACTIVE'
+          : event.status;
+      const recentLimit =
+        status === 'COMPLETED' || status === 'ARCHIVED' ? FINAL_WINNERS : RECENT_WINNERS;
+
       const { rows: revealed } = await tx.execute<{
         requestId: string;
         sequenceNumber: number;
@@ -137,7 +147,7 @@ export async function getPresentationState(
         FROM (SELECT d.* FROM draws d JOIN draw_requests r ON r.id = d.request_id
               WHERE d.event_id = ${eventId} AND r.reveal_at <= now()
               ORDER BY d.sequence_number DESC
-              LIMIT ${LIMITS.winnersPerDraw + RECENT_WINNERS}) w
+              LIMIT ${LIMITS.winnersPerDraw + recentLimit}) w
         JOIN participants p ON p.id = w.participant_id
         JOIN prizes z ON z.id = w.prize_id
         ORDER BY w.sequence_number DESC`);
@@ -157,11 +167,7 @@ export async function getPresentationState(
 
       return {
         eventName: event.name,
-        // An early COMPLETED would announce that the running draw is the last one.
-        status:
-          totals.hidden > 0 && (event.status === 'COMPLETED' || event.status === 'ARCHIVED')
-            ? 'ACTIVE'
-            : event.status,
+        status,
         prize: prize ?? null,
         remainingParticipants: totals.participants - totals.revealed,
         totalWinners: totals.revealed,
@@ -178,7 +184,7 @@ export async function getPresentationState(
           .reverse(),
         recent: revealed
           .filter((row) => row.requestId !== latestRevealedId)
-          .slice(0, RECENT_WINNERS)
+          .slice(0, recentLimit)
           .map(toWinner),
       };
     },

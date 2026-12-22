@@ -5,7 +5,7 @@
 ## Ana akış
 
 Organizatör (`/admin`): Giriş → Yeni çekiliş (yalnız ad) → QR kodunu göster → Ödüller → Kaydı kapat → Son kontrol ve
-kilit → Çekiliş → Sonuçlar
+kilit → Çekiliş → Kazananlar ekranı → Sonuçlar
 
 Katılımcı (`/katil/<kod>`): QR'ı okut → ad soyad ve öğrenci numarası → "Çekilişe katıldınız"
 
@@ -35,6 +35,9 @@ Hazırlık tek sayfada üç adımdır (`?adim=`). Her değişiklik anında kayde
 Aynı akış 360 px'ten itibaren tek sütundur. Organizatör çekilişi telefondan yönetebilir.
 
 ## Sunum
+
+Son ödülden sonra "Kazananları göster" çekilişi tamamlar; organizatör ve sunum ekranı bütün kazananları birlikte gösterir.
+Yönetim sayfasına yalnız "Sonuç listesi ve CSV" ile geçilir. Kazananlar çekiliş boyunca sağda ödülleriyle listelenir.
 
 Çekiliş ekranındaki "Sunum ekranını aç" 24 saatlik salt okunur bir bağlantı üretir. Projeksiyona bağlı bilgisayarda
 açılır, tam ekran yapılır. Animasyon sonunda kazanan kendiliğinden görünür; organizatör animasyonu atlarsa sunum da atlar.

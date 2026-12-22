@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue';
 import CountdownDigit from '../draw/CountdownDigit.vue';
 import NameReel from '../draw/NameReel.vue';
 import WinnerReveal from '../draw/WinnerReveal.vue';
+import WinnersBoard from '../draw/WinnersBoard.vue';
 import { prefersReducedMotion } from '../draw/motionPreference.ts';
 import { LAND_MS, shuffled } from '../draw/timeline.ts';
 import { useCountdown } from '../draw/useCountdown.ts';
@@ -14,7 +15,7 @@ const emit = defineEmits<{ reveal: [] }>();
 
 const pool = ref(shuffled(DEMO_NAMES));
 const winners = ref<string[]>([]);
-const state = ref<'idle' | 'count' | 'spin' | 'result'>('idle');
+const state = ref<'idle' | 'count' | 'spin' | 'result' | 'final'>('idle');
 const calm = ref(false);
 const reel = useTemplateRef<InstanceType<typeof NameReel>>('reel');
 const { count, run } = useCountdown();
@@ -35,6 +36,11 @@ const wait = (ms: number) =>
 
 async function draw(): Promise<void> {
   if (running.value) return;
+  if (done.value && state.value === 'result') {
+    state.value = 'final';
+    emit('reveal');
+    return;
+  }
   if (done.value) {
     winners.value = [];
     pool.value = shuffled(DEMO_NAMES);
@@ -72,11 +78,17 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="demo">
-    <p class="prize">{{ prize }}</p>
+    <p v-if="state !== 'final'" class="prize">{{ prize }}</p>
     <div class="area">
       <p v-if="running && calm" class="calm">Çekiliş yapılıyor</p>
       <CountdownDigit v-else-if="state === 'count'" :value="count" />
       <NameReel v-else-if="state === 'spin'" ref="reel" />
+      <WinnersBoard
+        v-else-if="state === 'final'"
+        :winners="
+          winners.map((name, i) => ({ sequenceNumber: i + 1, name, prizeName: DEMO_PRIZES[i]! }))
+        "
+      />
       <WinnerReveal
         v-else-if="state === 'result'"
         :winners="[{ sequenceNumber: winners.length, name: winners.at(-1)! }]"
@@ -91,7 +103,9 @@ onBeforeUnmount(() => {
         running
           ? 'Çekiliyor…'
           : done
-            ? 'Baştan başla'
+            ? state === 'final'
+              ? 'Baştan başla'
+              : 'Kazananları göster'
             : winners.length
               ? 'Sıradaki ödülü çek'
               : 'Deneme çekilişi yap'

@@ -138,8 +138,10 @@ onMounted(load);
         <button class="btn btn-secondary" type="button" @click="print">
           <Printer :size="18" aria-hidden="true" /> Yazdır
         </button>
-        <RouterLink class="btn btn-secondary" :to="{ name: 'admin' }">Yeni çekiliş</RouterLink>
-        <RouterLink class="btn btn-quiet" :to="{ name: 'admin' }">Geçmiş çekilişler</RouterLink>
+        <RouterLink v-if="finished" class="btn btn-secondary" :to="{ name: 'draw', params: { id } }"
+          >Kazananları ekranda göster</RouterLink
+        >
+        <RouterLink class="btn btn-quiet" :to="{ name: 'admin' }">Tüm çekilişler</RouterLink>
       </div>
 
       <section aria-labelledby="winners-title">

@@ -55,6 +55,14 @@ select {
 .on-dark :focus-visible {
   outline-color: var(--accent);
 }
+/* Outlined controls: the ring replaces the border instead of doubling it. */
+:is(.input, .btn-secondary):focus-visible {
+  outline-offset: -1px;
+}
+/* Focused by script to move the reading position, not something to operate. */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
 .num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

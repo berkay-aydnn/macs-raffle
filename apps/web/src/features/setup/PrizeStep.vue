@@ -80,12 +80,9 @@ async function removePrize() {
       <slot name="advance" />
     </div>
 
-    <p
-      v-if="event.plannedWinners > event.participantCount"
-      class="notice notice-warning"
-      role="status"
-    >
-      Kazanan sayısını azaltın veya katılımcı ekleyin.
+    <p v-if="event.plannedWinners > event.participantCount" class="notice" role="status">
+      Ödülleri şimdiden girebilirsiniz. Listeyi kilitlerken en az
+      {{ event.plannedWinners }} katılımcı gerekir, şu an {{ event.participantCount }} kişi var.
     </p>
     <p v-if="feedback" class="notice notice-success" role="status">{{ feedback }}</p>
     <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>

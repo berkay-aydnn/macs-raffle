@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { Maximize } from '@lucide/vue';
-import { maskName, type PresentationState } from '@macs/shared';
+import { maskName, type PresentationState, type PresentationWinner } from '@macs/shared';
 import CountdownDigit from '../features/draw/CountdownDigit.vue';
 import NameReel from '../features/draw/NameReel.vue';
 import WinnerReveal from '../features/draw/WinnerReveal.vue';
+import WinnersBoard from '../features/draw/WinnersBoard.vue';
+import WinnersPanel from '../features/draw/WinnersPanel.vue';
 import { prefersReducedMotion } from '../features/draw/motionPreference.ts';
 import { countdownMs, LAND_MS, type DrawUiState } from '../features/draw/timeline.ts';
 import { useCountdown } from '../features/draw/useCountdown.ts';
@@ -83,10 +85,19 @@ const winners = computed(() =>
     detail: w.hint && `…${w.hint}`,
   })),
 );
-const recent = computed(() => (view.value?.recent ?? []).slice(0, 6));
+const listed = (w: PresentationWinner) => ({ ...w, detail: w.hint && `…${w.hint}` });
+/** Newest first. A winner still on the reel stays out until the stage has shown the name. */
+const panel = computed(() => {
+  const landing = view.value?.phase === 'result' && animating.value;
+  const newest = landing ? [] : [...latest.value].reverse();
+  return [...newest, ...(view.value?.recent ?? [])].map(listed);
+});
 const finished = computed(
   () => view.value?.status === 'COMPLETED' || view.value?.status === 'ARCHIVED',
 );
+
+const closing = computed(() => finished.value && !animating.value && panel.value.length > 0);
+watch(closing, (now) => now && scene.value?.burst());
 
 onBeforeUnmount(() => {
   turn += 1;
@@ -106,51 +117,44 @@ onBeforeUnmount(() => {
     <p v-else-if="!view" class="center sub" role="status">Bağlanılıyor…</p>
 
     <template v-else>
-      <h1 class="event">
-        <img src="/macs-logo.png" width="72" height="72" alt="" />
-        {{ view.eventName }}
-      </h1>
+      <img class="logo" src="/macs-logo.png" width="96" height="96" alt="MACS" />
+      <h1 class="event">{{ view.eventName }}</h1>
 
-      <div class="middle">
-        <template v-if="animating">
-          <p class="prize">{{ view.prize?.name }}</p>
-          <p v-if="calm" class="big" role="status">Çekiliş yapılıyor</p>
-          <CountdownDigit v-else-if="count" :value="count" />
-          <NameReel v-else ref="reel" />
-        </template>
-        <WinnerReveal
-          v-else-if="stage === 'RESULT' && latest.length"
-          :winners="winners"
-          :prize-name="latest[0]!.prizeName"
-        />
-        <div v-else class="waiting">
-          <template v-if="finished || !view.prize">
-            <p class="big">Çekiliş tamamlandı</p>
-            <p class="sub">
-              <span class="num">{{ view.totalWinners }}</span> kazanan
-            </p>
+      <div v-if="closing" class="middle"><WinnersBoard :winners="panel" /></div>
+      <div v-else class="body" :class="{ split: panel.length }">
+        <div class="middle">
+          <template v-if="animating">
+            <p class="prize">{{ view.prize?.name }}</p>
+            <p v-if="calm" class="big" role="status">Çekiliş yapılıyor</p>
+            <CountdownDigit v-else-if="count" :value="count" />
+            <NameReel v-else ref="reel" />
           </template>
-          <template v-else>
-            <p class="big">{{ view.prize.name }}</p>
-            <p class="sub">
-              <span class="num">{{ view.prize.drawn }} / {{ view.prize.quantity }}</span> çekildi
-            </p>
-            <p class="sub">
-              Kalan katılımcı: <span class="num">{{ view.remainingParticipants }}</span>
-            </p>
-            <p class="sub">Çekiliş birazdan başlayacak</p>
-          </template>
+          <WinnerReveal
+            v-else-if="stage === 'RESULT' && latest.length"
+            :winners="winners"
+            :prize-name="latest[0]!.prizeName"
+          />
+          <div v-else class="waiting">
+            <template v-if="finished || !view.prize">
+              <p class="big">Çekiliş tamamlandı</p>
+              <p class="sub">
+                <span class="num">{{ view.totalWinners }}</span> kazanan
+              </p>
+            </template>
+            <template v-else>
+              <p class="big">{{ view.prize.name }}</p>
+              <p class="sub">
+                <span class="num">{{ view.prize.drawn }} / {{ view.prize.quantity }}</span> çekildi
+              </p>
+              <p class="sub">
+                Kalan katılımcı: <span class="num">{{ view.remainingParticipants }}</span>
+              </p>
+              <p class="sub">Çekiliş birazdan başlayacak</p>
+            </template>
+          </div>
         </div>
-      </div>
 
-      <div v-if="recent.length && !animating" class="recent">
-        <h2>Önceki kazananlar</h2>
-        <ul>
-          <li v-for="winner in recent" :key="winner.sequenceNumber">
-            {{ winner.name }}
-            <span v-if="winner.hint" class="num">…{{ winner.hint }}</span>
-          </li>
-        </ul>
+        <WinnersPanel v-if="panel.length" class="side" :winners="panel" />
       </div>
     </template>
 
@@ -181,7 +185,7 @@ onBeforeUnmount(() => {
   color: var(--on-dark);
   text-align: center;
 }
-.screen > :is(.center, .event, .middle, .recent) {
+.screen > :is(.center, .event, .middle, .body) {
   position: relative;
   z-index: 1;
 }
@@ -194,12 +198,44 @@ onBeforeUnmount(() => {
   margin-block: auto;
 }
 .event {
-  display: flex;
-  align-items: center;
-  gap: var(--s4);
   max-width: 100%;
   font-size: clamp(var(--text-lg), 2.6vw, 3rem);
   overflow-wrap: anywhere;
+}
+.logo {
+  position: relative;
+  z-index: 1;
+  width: 4rem;
+  height: auto;
+}
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s5);
+  width: 100%;
+}
+.side {
+  --panel-name: clamp(var(--text-lg), 1.5vw, 2rem);
+}
+@media (min-width: 48rem) {
+  .logo {
+    position: absolute;
+    top: var(--s5);
+    left: var(--s5);
+    width: clamp(4rem, 6vw, 7rem);
+  }
+  .event {
+    max-width: calc(100% - 2 * clamp(5rem, 8vw, 10rem));
+  }
+}
+@media (min-width: 75rem) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(18rem, 23vw, 30rem);
+    align-items: center;
+  }
 }
 .middle {
   display: flex;
@@ -228,26 +264,11 @@ onBeforeUnmount(() => {
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.sub,
-.recent {
+.sub {
   color: var(--on-dark-muted);
 }
 .sub {
   font-size: clamp(var(--text-lg), 2.4vw, 2.75rem);
-}
-.recent h2 {
-  font-size: clamp(var(--text-md), 1.2vw, 1.5rem);
-  font-weight: 400;
-}
-.recent ul {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--s1) var(--s6);
-  padding: 0;
-  list-style: none;
-  font-size: clamp(var(--text-md), 1.5vw, 1.75rem);
-  overflow-wrap: anywhere;
 }
 .offline,
 .full {

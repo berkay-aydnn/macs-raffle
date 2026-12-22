@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 - 2026-12-22
+
+- The raffle ends on the stage: "Kazananları göster" lists every winner on the operator and projector screens instead of
+  leaving for the admin pages
+- Winners so far, with their prizes, stand beside the stage; the club logo is at the top left
+- Prizes can be entered before anyone has registered; only locking still needs enough participants
+- Animation length changes in half seconds; the current step and focused fields are marked once, not twice
+
 ## 1.2.0 - 2026-12-22
 
 - QR registration: everyone who scans the code at the entrance adds themselves, one registration per phone and per

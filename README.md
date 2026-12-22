@@ -7,7 +7,7 @@ kodunu okutup kaydolanlar arasından rastgele kazanan seçen web uygulaması.
 
 [Hesapsız demo](https://macs-raffle.vercel.app/demo) · [Sunum ekranının kısa videosu](docs/media/demo.mp4) (örnek adlarla) · [QR sayfası](docs/media/qr.png) ·
 [Kayıt formu](docs/media/kayit.png) · [Hazırlık](docs/media/hazirlik.png) ·
-[Sonuçlar](docs/media/sonuclar.png) · [Mobil](docs/media/mobil.png)
+[Kazananlar ekranı](docs/media/kazananlar.png) · [Sonuçlar](docs/media/sonuclar.png) · [Mobil](docs/media/mobil.png)
 
 ## Özellikler
 

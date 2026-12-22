@@ -23,6 +23,8 @@ import AppDialog from '../components/AppDialog.vue';
 import CountdownDigit from '../features/draw/CountdownDigit.vue';
 import NameReel from '../features/draw/NameReel.vue';
 import WinnerReveal from '../features/draw/WinnerReveal.vue';
+import WinnersBoard from '../features/draw/WinnersBoard.vue';
+import WinnersPanel from '../features/draw/WinnersPanel.vue';
 import { prefersReducedMotion } from '../features/draw/motionPreference.ts';
 import {
   drawErrorAction,
@@ -60,6 +62,7 @@ const soundBusy = ref(false);
 const nextButton = useTemplateRef<HTMLButtonElement>('nextButton');
 const reel = useTemplateRef<InstanceType<typeof NameReel>>('reel');
 const scene = useTemplateRef('scene');
+const title = useTemplateRef('title');
 const countdown = useCountdown();
 const count = countdown.count;
 
@@ -90,8 +93,13 @@ const allCount = computed(() => {
 const animating = computed(() => state.value === 'PLAYING' || state.value === 'REVEALING');
 const idle = computed(() => state.value === 'IDLE' || state.value === 'RESULT');
 const soundOn = computed(() => !!event.value?.soundEnabled);
+const finished = computed(
+  () => event.value?.status === 'COMPLETED' || event.value?.status === 'ARCHIVED',
+);
 const history = computed(() =>
-  [...winners.value].sort((a, b) => b.sequenceNumber - a.sequenceNumber),
+  [...winners.value]
+    .sort((a, b) => b.sequenceNumber - a.sequenceNumber)
+    .map((w) => ({ ...w, detail: w.sharesName ? w.externalId : null })),
 );
 const revealed = computed(() =>
   batch.value.map((w) => ({
@@ -130,21 +138,17 @@ function toLogin(): void {
   void router.push({ name: 'login', query: { devam: route.fullPath } });
 }
 
-/** Returns false when the page is no longer the right place for this event. */
+/** Returns false when there is nothing left to draw here: not started yet, or already finished. */
 function applyResults(data: ResultsResponse): boolean {
   const status = data.event.status;
   if (status === 'DRAFT') {
     void router.replace({ name: 'setup', params: { id: props.id } });
     return false;
   }
-  if (status === 'COMPLETED' || status === 'ARCHIVED') {
-    pending.clear();
-    void router.replace({ name: 'results', params: { id: props.id } });
-    return false;
-  }
   event.value = data.event;
   winners.value = data.winners;
-  return true;
+  if (finished.value) pending.clear();
+  return !finished.value;
 }
 
 async function load(): Promise<void> {
@@ -319,18 +323,27 @@ function next(): void {
   state.value = 'IDLE';
 }
 
+/** The hall is watching this screen, so it ends on the winners and not on the admin pages. */
 async function complete(): Promise<void> {
   if (busy.value || !event.value) return;
   busy.value = true;
   message.value = '';
   try {
-    await api(`${base}/complete`, { method: 'POST', body: { revision: event.value.revision } });
-    await router.push({ name: 'results', params: { id: props.id } });
+    const data = await api<{ event: EventDetail }>(`${base}/complete`, {
+      method: 'POST',
+      body: { revision: event.value.revision },
+    });
+    event.value = data.event;
+    scene.value?.burst();
+    announcement.value = `Kazananlar: ${history.value.map((w) => w.name).join(', ')}`;
+    await nextTick();
+    title.value?.focus();
   } catch (error) {
     if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') return toLogin();
     message.value = error instanceof ApiError ? error.message : 'Çekiliş tamamlanamadı.';
     try {
       applyResults(await api<ResultsResponse>(`${base}/results`));
+      if (finished.value) message.value = '';
     } catch {
       /* the message above already asks to try again */
     }
@@ -442,14 +455,18 @@ onBeforeUnmount(() => {
   <div class="stage on-dark">
     <WinterScene ref="scene" fixed />
     <div class="bar">
-      <RouterLink
-        class="btn btn-quiet"
-        :to="event?.status === 'READY' ? { name: 'setup', params: { id } } : { name: 'admin' }"
-      >
-        {{ event?.status === 'READY' ? 'Hazırlık' : 'Çekilişler' }}
-      </RouterLink>
+      <div class="lead">
+        <img src="/macs-logo.png" width="64" height="64" alt="MACS" />
+        <RouterLink
+          class="btn btn-quiet"
+          :to="event?.status === 'READY' ? { name: 'setup', params: { id } } : { name: 'admin' }"
+        >
+          {{ event?.status === 'READY' ? 'Hazırlık' : 'Çekilişler' }}
+        </RouterLink>
+      </div>
       <div v-if="event" class="tools">
         <button
+          v-if="!finished"
           class="btn btn-quiet"
           type="button"
           :aria-pressed="soundOn"
@@ -493,139 +510,134 @@ onBeforeUnmount(() => {
     </div>
     <p v-else-if="!event" class="center muted-dark" role="status">Yükleniyor…</p>
 
-    <template v-else>
-      <header class="titles">
-        <h1>{{ event.name }}</h1>
-        <p v-if="stagePrize" class="prize">
-          <strong>{{ stagePrize }}</strong>
-          <span class="num muted-dark">{{ stageProgress }}</span>
-        </p>
-        <p v-else class="prize"><strong>Tüm ödüller çekildi</strong></p>
-      </header>
+    <template v-else-if="finished">
+      <h1 ref="title" tabindex="-1">{{ event.name }}</h1>
+      <WinnersBoard class="closing" :winners="history" />
+      <RouterLink class="btn btn-secondary" :to="{ name: 'results', params: { id } }">
+        Sonuç listesi ve CSV
+      </RouterLink>
+    </template>
 
-      <div class="area">
-        <p v-if="animating && calm" class="calm" role="status">Çekiliş yapılıyor</p>
-        <CountdownDigit v-else-if="animating && count" :value="count" />
-        <NameReel
-          v-else-if="animating"
-          ref="reel"
-          class="area-reel"
-          @tick="soundOn && sound.tick()"
-        />
-        <WinnerReveal v-else-if="state === 'RESULT'" :winners="revealed" />
-        <p v-else class="calm">
-          {{
-            state === 'REQUESTING'
-              ? 'Sonuç kaydediliyor…'
-              : nothingLeft
-                ? 'Çekilecek kimse ya da ödül kalmadı'
-                : 'Çekiliş için hazır'
-          }}
-        </p>
-      </div>
+    <div v-else class="body" :class="{ split: history.length }">
+      <div class="main">
+        <header class="titles">
+          <h1>{{ event.name }}</h1>
+          <p v-if="stagePrize" class="prize">
+            <strong>{{ stagePrize }}</strong>
+            <span class="num muted-dark">{{ stageProgress }}</span>
+          </p>
+          <p v-else class="prize"><strong>Tüm ödüller çekildi</strong></p>
+        </header>
 
-      <p v-if="message" class="notice notice-warning message" role="alert">{{ message }}</p>
+        <div class="area">
+          <p v-if="animating && calm" class="calm" role="status">Çekiliş yapılıyor</p>
+          <CountdownDigit v-else-if="animating && count" :value="count" />
+          <NameReel
+            v-else-if="animating"
+            ref="reel"
+            class="area-reel"
+            @tick="soundOn && sound.tick()"
+          />
+          <WinnerReveal v-else-if="state === 'RESULT'" :winners="revealed" />
+          <p v-else class="calm">
+            {{
+              state === 'REQUESTING'
+                ? 'Sonuç kaydediliyor…'
+                : nothingLeft
+                  ? 'Çekilecek kimse ya da ödül kalmadı'
+                  : 'Çekiliş için hazır'
+            }}
+          </p>
+        </div>
 
-      <div class="actions">
-        <button v-if="animating" key="skip" class="btn btn-secondary" type="button" @click="skip">
-          Animasyonu geç
-        </button>
-        <template v-else-if="unanswered">
-          <button key="retry" class="btn btn-draw" type="button" :disabled="busy" @click="draw">
-            Tekrar dene
+        <p v-if="message" class="notice notice-warning message" role="alert">{{ message }}</p>
+
+        <div class="actions">
+          <button v-if="animating" key="skip" class="btn btn-secondary" type="button" @click="skip">
+            Animasyonu geç
           </button>
-        </template>
-        <template v-else-if="state === 'RESULT' && !nothingLeft">
+          <template v-else-if="unanswered">
+            <button key="retry" class="btn btn-draw" type="button" :disabled="busy" @click="draw">
+              Tekrar dene
+            </button>
+          </template>
+          <template v-else-if="state === 'RESULT' && !nothingLeft">
+            <button
+              key="next"
+              ref="nextButton"
+              class="btn btn-draw"
+              type="button"
+              :disabled="settling"
+              @click="next"
+            >
+              Sıradaki çekiliş
+            </button>
+            <p class="muted-dark">
+              {{ settling ? 'Sonuç sunum ekranına yansıyor…' : `Sıradaki ödül: ${prize?.name}` }}
+            </p>
+          </template>
           <button
-            key="next"
+            v-else-if="nothingLeft && state !== 'REQUESTING'"
+            key="complete"
             ref="nextButton"
             class="btn btn-draw"
             type="button"
-            :disabled="settling"
-            @click="next"
+            :disabled="busy || settling"
+            @click="complete"
           >
-            Sıradaki çekiliş
+            Kazananları göster
           </button>
+          <template v-else>
+            <fieldset v-if="allCount > 1" class="count" :disabled="busy">
+              <legend class="sr-only">Bu çekilişte kazanan sayısı</legend>
+              <label><input v-model="drawAll" type="radio" :value="false" /> 1 kazanan</label>
+              <label>
+                <input v-model="drawAll" type="radio" :value="true" />
+                <span
+                  >Kalanların hepsi (<span class="num">{{ allCount }}</span
+                  >)</span
+                >
+              </label>
+            </fieldset>
+            <button key="draw" class="btn btn-draw" type="button" :disabled="busy" @click="draw">
+              {{ busy ? 'Çekiliyor…' : 'Çekilişi başlat' }}
+            </button>
+          </template>
           <p class="muted-dark">
-            {{ settling ? 'Sonuç sunum ekranına yansıyor…' : `Sıradaki ödül: ${prize?.name}` }}
+            Kalan katılımcı: <span class="num">{{ event.remainingParticipants }}</span>
           </p>
-        </template>
-        <button
-          v-else-if="nothingLeft && state !== 'REQUESTING'"
-          key="complete"
-          ref="nextButton"
-          class="btn btn-draw"
-          type="button"
-          :disabled="busy"
-          @click="complete"
-        >
-          Çekilişi tamamla
-        </button>
-        <template v-else>
-          <fieldset v-if="allCount > 1" class="count" :disabled="busy">
-            <legend class="sr-only">Bu çekilişte kazanan sayısı</legend>
-            <label><input v-model="drawAll" type="radio" :value="false" /> 1 kazanan</label>
-            <label>
-              <input v-model="drawAll" type="radio" :value="true" />
-              <span
-                >Kalanların hepsi (<span class="num">{{ allCount }}</span
-                >)</span
-              >
-            </label>
-          </fieldset>
-          <button key="draw" class="btn btn-draw" type="button" :disabled="busy" @click="draw">
-            {{ busy ? 'Çekiliyor…' : 'Çekilişi başlat' }}
-          </button>
-        </template>
-        <p class="muted-dark">
-          Kalan katılımcı: <span class="num">{{ event.remainingParticipants }}</span>
-        </p>
-      </div>
+        </div>
 
-      <section v-if="history.length" class="history" aria-labelledby="history-title">
-        <h2 id="history-title">Şimdiye kadar kazananlar</h2>
-        <ol>
-          <li v-for="winner in history" :key="winner.sequenceNumber">
-            <span class="num muted-dark">{{ winner.sequenceNumber }}</span>
-            <span class="who">
-              {{ winner.name }}
-              <span v-if="winner.sharesName && winner.externalId" class="num muted-dark">{{
-                winner.externalId
-              }}</span>
-            </span>
-            <span class="muted-dark what">{{ winner.prizeName }}</span>
-          </li>
-        </ol>
-      </section>
-
-      <div v-if="event.status === 'ACTIVE' && idle && !nothingLeft && !unanswered" class="finish">
-        <button class="btn btn-quiet" type="button" :disabled="busy" @click="confirming = true">
-          Çekilişi erken bitir
-        </button>
-      </div>
-
-      <AppDialog
-        v-if="confirming"
-        title="Çekiliş erken bitirilsin mi?"
-        :busy="busy"
-        @close="confirming = false"
-      >
-        <p>Çekilmemiş ödüller çekilmeden kalır. Bu işlem geri alınamaz.</p>
-        <div class="dialog-actions">
-          <button
-            class="btn btn-secondary"
-            type="button"
-            :disabled="busy"
-            @click="confirming = false"
-          >
-            Vazgeç
-          </button>
-          <button class="btn btn-danger" type="button" :disabled="busy" @click="complete">
-            Erken bitir
+        <div v-if="event.status === 'ACTIVE' && idle && !nothingLeft && !unanswered" class="finish">
+          <button class="btn btn-quiet" type="button" :disabled="busy" @click="confirming = true">
+            Çekilişi erken bitir
           </button>
         </div>
-      </AppDialog>
-    </template>
+
+        <AppDialog
+          v-if="confirming"
+          title="Çekiliş erken bitirilsin mi?"
+          :busy="busy"
+          @close="confirming = false"
+        >
+          <p>Çekilmemiş ödüller çekilmeden kalır. Bu işlem geri alınamaz.</p>
+          <div class="dialog-actions">
+            <button
+              class="btn btn-secondary"
+              type="button"
+              :disabled="busy"
+              @click="confirming = false"
+            >
+              Vazgeç
+            </button>
+            <button class="btn btn-danger" type="button" :disabled="busy" @click="complete">
+              Erken bitir
+            </button>
+          </div>
+        </AppDialog>
+      </div>
+      <WinnersPanel v-if="history.length" :winners="history" />
+    </div>
 
     <p class="sr-only" aria-live="polite">{{ announcement }}</p>
   </div>
@@ -653,6 +665,32 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: var(--s2);
   width: 100%;
+}
+.lead {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.body,
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s4);
+  width: 100%;
+  min-width: 0;
+}
+.closing {
+  margin-block: auto;
+}
+@media (min-width: 75rem) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+    gap: var(--s5);
+  }
 }
 .tools {
   display: flex;
@@ -741,31 +779,6 @@ onBeforeUnmount(() => {
   height: 1.25rem;
   accent-color: var(--accent);
 }
-.history {
-  width: min(100%, 44rem);
-  margin-top: var(--s6);
-}
-.history ol {
-  max-height: 20rem;
-  margin-top: var(--s3);
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-.history li {
-  display: grid;
-  grid-template-columns: 3ch minmax(0, 1fr) minmax(0, auto);
-  gap: var(--s3);
-  padding-block: var(--s2);
-  border-bottom: 1px solid var(--line-dark);
-  overflow-wrap: anywhere;
-}
-.who {
-  font-weight: 600;
-}
-.what {
-  text-align: right;
-}
 .finish {
   margin-top: auto;
 }
@@ -773,12 +786,19 @@ onBeforeUnmount(() => {
   .bar {
     justify-content: center;
   }
+  .lead {
+    width: 100%;
+  }
+  .lead img {
+    width: 48px;
+    height: 48px;
+  }
   .tools {
     justify-content: center;
     gap: var(--s1);
   }
   .tools .btn,
-  .bar > .btn {
+  .lead .btn {
     padding-inline: var(--s3);
     font-size: var(--text-sm);
   }

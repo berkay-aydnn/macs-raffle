@@ -26,12 +26,6 @@ onMounted(() => {
 async function save() {
   if (props.busy || saving.value || quantity.value === '') return;
   clearError();
-  const proposed = props.event.plannedWinners - (props.prize?.quantity ?? 0) + quantity.value;
-  const reducing = props.prize && quantity.value < props.prize.quantity;
-  if (proposed > props.event.participantCount && !reducing) {
-    fields.value = { quantity: 'Toplam kazanan sayısı katılımcı sayısını aşamaz.' };
-    return;
-  }
   saving.value = true;
   try {
     const body = {

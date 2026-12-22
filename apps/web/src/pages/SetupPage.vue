@@ -207,13 +207,9 @@ async function deleteDraft() {
 
         <PrizeStep v-show="step === 'oduller'" :event="event" :busy="unavailable" :change="change">
           <template #advance>
-            <RouterLink
-              v-if="event.plannedWinners <= event.participantCount"
-              class="btn btn-primary"
-              :to="stepTarget('kontrol')"
+            <RouterLink class="btn btn-primary" :to="stepTarget('kontrol')"
               >Son kontrole geç</RouterLink
             >
-            <button v-else class="btn btn-primary" type="button" disabled>Son kontrole geç</button>
           </template>
         </PrizeStep>
       </template>
@@ -312,10 +308,19 @@ async function deleteDraft() {
 .setup-page {
   gap: var(--s5);
 }
+/* One line: the current step marks the divider itself. */
+.stepper {
+  border-bottom: 1px solid var(--line);
+}
+.stepper ~ .prep-divider:not(.event-actions) {
+  padding-block-start: 0;
+  border-top: 0;
+}
 .stepper ol {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s1) var(--s3);
+  gap: 0 var(--s3);
+  margin-block-end: -1px;
   padding: 0;
   list-style: none;
 }

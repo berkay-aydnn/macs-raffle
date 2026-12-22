@@ -66,6 +66,15 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   await page.getByLabel('Çekiliş adı').fill('Kış Buluşması');
   await page.getByRole('button', { name: 'Çekilişi oluştur' }).click();
 
+  // Prizes can be entered before anyone has arrived.
+  await page.getByRole('link', { name: 'Ödüllere geç' }).click();
+  await page.getByLabel('Ödül adı').fill('Mekanik klavye');
+  await page.getByRole('button', { name: 'Ödül ekle' }).click();
+  await expect(page.getByText('en az 1 katılımcı gerekir')).toBeVisible();
+  await page.getByRole('link', { name: 'Son kontrole geç' }).click();
+  await expect(page.getByRole('button', { name: 'Listeyi kilitle' })).toBeDisabled();
+  await page.getByRole('link', { name: 'Katılımcılar', exact: true }).click();
+
   // The door: one screen shows the code, a phone registers through its address.
   const poster = context.waitForEvent('page');
   await page.getByRole('link', { name: 'QR kodunu göster' }).click();
@@ -124,10 +133,7 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   await expect(page.getByText('Adı netleştirin')).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Ödüllere geç' }).click();
-  for (const [name, count] of [
-    ['Mekanik klavye', '1'],
-    ['Kitap seti', '2'],
-  ]) {
+  for (const [name, count] of [['Kitap seti', '2']]) {
     await page.getByLabel('Ödül adı').fill(name!);
     await page.getByLabel('Kazanan sayısı').fill(count!);
     await page.getByRole('button', { name: 'Ödül ekle' }).click();
@@ -171,7 +177,18 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   expect(new Set(ids).size).toBe(3);
   expect(results.winners[0]!.name).toBe(winner);
 
-  await page.getByRole('button', { name: 'Çekilişi tamamla' }).click();
+  // The closing screen stays on the stage, for the operator and the projector alike.
+  await page.getByRole('button', { name: 'Kazananları göster' }).click();
+  for (const screen of [page, projector])
+    await expect(screen.locator('.board dd')).toHaveText(
+      results.winners.map((w) => new RegExp(w.name)),
+    );
+  await expect(page).toHaveURL(/cekilis$/);
+  await review(page, 'draw-final');
+  await review(projector, 'presentation-final');
+  await page.reload();
+  await expect(page.locator('.board dd')).toHaveCount(3);
+  await page.getByRole('link', { name: 'Sonuç listesi ve CSV' }).click();
   await expect(page).toHaveURL(/sonuclar/);
   await expect(page.getByRole('row')).toHaveCount(4);
   await review(page, 'results');
@@ -189,7 +206,7 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
 
 /** Draws one by one until the finish button appears. */
 async function drawAll(page: Page) {
-  const finish = page.getByRole('button', { name: 'Çekilişi tamamla' });
+  const finish = page.getByRole('button', { name: 'Kazananları göster' });
   const start = page.getByRole('button', { name: 'Çekilişi başlat' });
   for (let i = 0; i < 5 && !(await finish.isVisible()); i++) {
     const next = page.getByRole('button', { name: 'Sıradaki çekiliş' });
@@ -230,6 +247,9 @@ test('anyone can try the demo without an account', async ({ page }) => {
   }
   expect(new Set(winners).size).toBe(3);
   await review(page, 'demo-result');
+  await page.getByRole('button', { name: 'Kazananları göster' }).click();
+  await expect(page.locator('.board dd')).toHaveCount(3);
+  await review(page, 'demo-final');
   await page.getByRole('button', { name: 'Baştan başla' }).click();
   await expect(page.getByRole('button', { name: 'Deneme çekilişi yap' })).toBeEnabled();
   expect(calls).toEqual([]);

@@ -185,7 +185,7 @@ export interface PresentationState {
   reelNames: string[];
   /** Winners of the latest revealed draw. */
   latest: PresentationWinner[];
-  /** Earlier revealed winners, newest first, at most 12. */
+  /** Earlier revealed winners, newest first: at most 12, or 200 once the event is completed. */
   recent: PresentationWinner[];
 }
 

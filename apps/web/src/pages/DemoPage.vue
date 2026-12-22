@@ -13,6 +13,7 @@ const { fullscreen, canFullscreen, enterFullscreen } = useProjectorScreen();
   <div class="demo-page on-dark">
     <WinterScene ref="scene" fixed />
     <div class="bar">
+      <img src="/macs-logo.png" width="64" height="64" alt="MACS" />
       <button
         v-if="canFullscreen && !fullscreen"
         class="btn btn-secondary"
@@ -46,7 +47,8 @@ const { fullscreen, canFullscreen, enterFullscreen } = useProjectorScreen();
 }
 .bar {
   display: flex;
-  justify-content: end;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
   min-height: var(--tap);
 }
