@@ -161,6 +161,38 @@ it('shares the general limit across app instances', async () => {
   await api.get('/api/presentation/00000000-0000-0000-0000-000000000001').expect(401);
 });
 
+it('counts a guess before checking it, so guesses sent together cannot pass the limit', async () => {
+  await t.pool.query('DELETE FROM rate_limits');
+  const api = request(createApp(t.context));
+  const login = (guess: string) =>
+    api
+      .post('/api/auth/login')
+      .set('Origin', origin)
+      .send({ ...credentials, password: guess });
+  // Successful logins do not count.
+  for (let i = 0; i < 11; i++) await login(password).expect(200);
+
+  // Ten guesses are held right before their check, then the right password arrives.
+  const holder = await t.pool.connect();
+  await holder.query('BEGIN; LOCK TABLE users IN ACCESS EXCLUSIVE MODE');
+  const guesses = Promise.all(Array.from({ length: 10 }, (_, i) => login(`wrong-${i}`)));
+  const held = async () =>
+    (
+      await t.pool.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM pg_locks l JOIN pg_database d ON d.oid = l.database
+         WHERE d.datname = current_database() AND l.relation = 'users'::regclass AND NOT l.granted`,
+      )
+    ).rows[0]!.n;
+  try {
+    await expect.poll(held, { timeout: 5_000 }).toBe(10);
+    await login(password).expect(429);
+  } finally {
+    await holder.query('ROLLBACK');
+    holder.release();
+  }
+  expect((await guesses).map((response) => response.status)).toEqual(Array(10).fill(401));
+});
+
 it('keeps strangers on the same address away from the limits of organizers and projectors', async () => {
   await t.pool.query('DELETE FROM rate_limits');
   const api = request(createApp(t.context));

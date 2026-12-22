@@ -8,7 +8,7 @@
 - **XSS:** `v-html` lint hatasıdır; CSP yalnız kendi kaynağımızdan script çalıştırır.
 - **SQL injection:** Drizzle ve parametreli sorgular.
 - **Hız sınırı:** Tüm sayaçlar PostgreSQL'dedir, sunucu örnekleri paylaşır. Giriş denemeleri IP ve IP + kullanıcı adı
-  başına sınırlıdır. Diğer istekler oturum açmış kullanıcıya, oturum yoksa
+  başına sınırlıdır ve şifre denetlenmeden sayılır. Diğer istekler oturum açmış kullanıcıya, oturum yoksa
   IP'ye yazılır (dakikada 300). Sunum istekleri geçerli bağlantıya, yoksa IP'ye yazılır (dakikada 1800, yaklaşık 30
   ekran). Böylece salonla aynı IP'den çıkan biri organizatörün ya da projeksiyonun sınırını dolduramaz.
 - **QR kaydı:** Hesapsızdır; adresteki 96 bit rastgele kod yalnız kendini listeye eklemeye yarar, başkalarının adını

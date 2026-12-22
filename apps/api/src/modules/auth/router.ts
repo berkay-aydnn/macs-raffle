@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { eq, lte, sql } from 'drizzle-orm';
+import { eq, inArray, lte, sql } from 'drizzle-orm';
 import { Router } from 'express';
 import { loginSchema } from '@macs/shared/schemas';
 import type { Context } from '../../context.ts';
@@ -26,13 +26,12 @@ export function authRouter(context: Context): Router {
       SELECT 1 FROM rate_limits WHERE window_ends_at > now()
         AND ((key = ${ipKey} AND hits >= 50) OR (key = ${userKey} AND hits >= 10))`);
     if (current.rows.length) throw limited();
+    // Counted before the slow check, or guesses sent together would all pass; given back on success.
+    const counters = await incrementLimits(db, [ipKey, userKey], 15 * 60_000);
+    if (counters.some((row) => row.hits > (row.key === ipKey ? 50 : 10))) throw limited();
 
     const [account] = await db.select().from(users).where(eq(users.username, username));
-    if (!(await verifyPassword(password, account?.passwordHash)) || !account) {
-      const counters = await incrementLimits(db, [ipKey, userKey], 15 * 60_000);
-      if (counters.some((row) => row.hits > (row.key === ipKey ? 50 : 10))) throw limited();
-      throw invalid();
-    }
+    if (!(await verifyPassword(password, account?.passwordHash)) || !account) throw invalid();
 
     const token = randomBytes(32).toString('base64url');
     const user = await db.transaction(async (tx) => {
@@ -40,6 +39,10 @@ export function authRouter(context: Context): Router {
       if (!current || current.passwordHash !== account.passwordHash) throw invalid();
       await tx.delete(sessions).where(lte(sessions.expiresAt, sql`now()`));
       await tx.delete(rateLimits).where(lte(rateLimits.windowEndsAt, sql`now()`));
+      await tx
+        .update(rateLimits)
+        .set({ hits: sql`greatest(${rateLimits.hits} - 1, 0)` })
+        .where(inArray(rateLimits.key, [ipKey, userKey]));
       await tx.insert(sessions).values({
         tokenHash: hashToken(context, token),
         userId: current.id,
