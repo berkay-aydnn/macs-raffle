@@ -6,6 +6,7 @@ import RegistrationPanel from '../join/RegistrationPanel.vue';
 import ConfirmAction from './ConfirmAction.vue';
 import ParticipantForm from './ParticipantForm.vue';
 import ParticipantImport from './ParticipantImport.vue';
+import SamplePeople from './SamplePeople.vue';
 import {
   useDebouncedSearch,
   useFormError,
@@ -251,6 +252,13 @@ function removeGroup(all: boolean) {
         />
       </div>
     </details>
+
+    <SamplePeople
+      :event="event"
+      :busy="busy"
+      :change="change"
+      :import-participants="importParticipants"
+    />
 
     <section class="prep-stack prep-divider" aria-labelledby="participant-list-heading">
       <h3 id="participant-list-heading">Katılımcı listesi</h3>

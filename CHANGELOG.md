@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 - 2026-12-22
+
+- "20 örnek kişi ekle" adds made-up people for a rehearsal, one more click removes them; the last check warns about them
+
 ## 1.3.0 - 2026-12-22
 
 - The raffle ends on the stage: "Kazananları göster" lists every winner, one per line, on the operator and projector screens instead of

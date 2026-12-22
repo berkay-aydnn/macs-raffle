@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
-import type { EventDetail, EventStatus, User } from '@macs/shared';
+import { SAMPLE_PREFIX, type EventDetail, type EventStatus, type User } from '@macs/shared';
 import type { Database, Tx } from '../../database/client.ts';
 import { auditLogs, events, prizes } from '../../database/schema.ts';
 import { AppError } from '../../shared/http.ts';
@@ -77,10 +77,12 @@ export async function getEventDetail(
 ): Promise<EventDetail> {
   const [event] = await db.select().from(events).where(visibleTo(user, eventId));
   if (!event) throw missing();
-  const counts = await db.execute<{ participants: number; ambiguous: number }>(sql`
+  const counts = await db.execute<{ participants: number; samples: number; ambiguous: number }>(sql`
     SELECT (SELECT count(*)::int FROM participants WHERE event_id = ${eventId}) AS participants,
+           (SELECT count(*)::int FROM participants WHERE event_id = ${eventId}
+            AND starts_with(external_participant_id, ${SAMPLE_PREFIX})) AS samples,
            (SELECT count(*)::int FROM (${ambiguousNames(eventId)}) g) AS ambiguous`);
-  const { participants: participantCount, ambiguous } = counts.rows[0]!;
+  const { participants: participantCount, samples: sampleCount, ambiguous } = counts.rows[0]!;
   const prizeRows = await db
     .select({
       id: prizes.id,
@@ -132,6 +134,7 @@ export async function getEventDetail(
     winnerCount,
     plannedWinners,
     remainingParticipants: participantCount - winnerCount,
+    sampleCount,
     prizes: prizeRows,
     activePrizeId: prizeRows.find((prize) => prize.drawn < prize.quantity)?.id ?? null,
     readiness,

@@ -75,6 +75,17 @@ test('people join by QR and the organizer runs the raffle to CSV', async ({
   await expect(page.getByRole('button', { name: 'Listeyi kilitle' })).toBeDisabled();
   await page.getByRole('link', { name: 'Katılımcılar', exact: true }).click();
 
+  // Rehearsal people come and go with one click.
+  for (const total of [20, 40]) {
+    await page.getByRole('button', { name: '20 örnek kişi ekle' }).click();
+    await expect(page.getByText(`${total} kayıtlı`)).toBeVisible();
+  }
+  await page.getByRole('link', { name: 'Son kontrol', exact: true }).click();
+  await expect(page.getByText('Listede 40 örnek kişi var')).toBeVisible();
+  await page.getByRole('link', { name: 'Katılımcılar', exact: true }).click();
+  await page.getByRole('button', { name: 'Örnek kişileri sil (40)' }).click();
+  await expect(page.getByText('0 kayıtlı', { exact: true })).toBeVisible();
+
   // The door: one screen shows the code, a phone registers through its address.
   const poster = context.waitForEvent('page');
   await page.getByRole('link', { name: 'QR kodunu göster' }).click();

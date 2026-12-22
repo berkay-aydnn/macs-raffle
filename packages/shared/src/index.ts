@@ -65,6 +65,8 @@ export interface EventDetail extends EventSummary {
   /** First prize by drawOrder that still has winners to draw. */
   activePrizeId: string | null;
   remainingParticipants: number;
+  /** Made-up people added for a rehearsal. */
+  sampleCount: number;
   /** Empty when the event can be locked. */
   readiness: { code: ReadinessCode; message: string }[];
 }
@@ -221,6 +223,8 @@ export function cleanText(value: string): string {
     .replace(/[\s\u200b]+/gu, ' ')
     .trim();
 }
+/** Numbers of made-up people. Real student numbers are digits only. */
+export const SAMPLE_PREFIX = 'TEST-';
 export const STUDENT_NO = /^[0-9]{5,15}$/u;
 /** Student numbers are stored without spaces, so one person is found however the number was typed. */
 export function cleanNumber(value: string): string {

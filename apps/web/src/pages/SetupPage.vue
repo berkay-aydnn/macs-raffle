@@ -243,6 +243,10 @@ async function deleteDraft() {
             {{ prize.name }} ({{ prize.quantity }})
           </li>
         </ul>
+        <p v-if="event.sampleCount" class="notice notice-warning">
+          Listede {{ event.sampleCount }} örnek kişi var, onlar da kazanabilir. Gerçek çekilişse
+          Katılımcılar adımından silin.
+        </p>
         <ul
           v-if="!locked && event.readiness.length"
           class="notice notice-warning readiness"
