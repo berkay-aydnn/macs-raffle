@@ -3,6 +3,7 @@
 ## Unreleased
 
 - One request without a login, such as `POST /`, no longer ends the server process
+- A database connection lost in the middle of a transaction no longer ends the API process
 
 ## 1.4.0 - 2026-12-22
 

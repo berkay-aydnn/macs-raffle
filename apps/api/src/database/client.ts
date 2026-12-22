@@ -15,6 +15,19 @@ export function createDatabase(connectionString: string, max = 10) {
   pool.on('error', (error) =>
     console.error(JSON.stringify({ level: 'error', msg: 'pg pool', error: error.message })),
   );
+  // Nothing else listens to a connection while a query uses it, and an unheard error ends the process.
+  pool.on('connect', (client) =>
+    client.on('error', () =>
+      setImmediate(() => {
+        try {
+          // Drizzle does not give back a connection whose BEGIN failed, so the pool would run dry.
+          client.release(true);
+        } catch {
+          /* already given back */
+        }
+      }),
+    ),
+  );
   return { db: drizzle(pool, { schema }), pool };
 }
 export type Database = ReturnType<typeof createDatabase>['db'];
