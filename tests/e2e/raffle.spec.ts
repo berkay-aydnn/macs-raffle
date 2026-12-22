@@ -1,0 +1,175 @@
+import { mkdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import type { ResultsResponse as Results } from '@macs/shared';
+import { E2E_PASSWORD, E2E_USER } from './credentials.ts';
+
+// SCREENSHOTS=dir also saves every main screen at the reviewed widths.
+const shots = process.env.SCREENSHOTS;
+const WIDTHS = [360, 390, 768, 1024, 1440, 1920];
+
+async function review(page: Page, name: string) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(
+    results.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`),
+    name,
+  ).toEqual([]);
+  const original = page.viewportSize()!;
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: width < 768 ? 800 : Math.round((width * 9) / 16) });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow, `${name} overflows at ${width}px`).toBeLessThanOrEqual(0);
+    if (shots) {
+      mkdirSync(shots, { recursive: true });
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: `${shots}/${name}-${width}.png`, fullPage: true });
+    }
+  }
+  await page.setViewportSize(original);
+}
+
+const csv = [
+  'participant_id,name',
+  '001,Deniz Yılmaz',
+  '002,Ece Kaya',
+  '003,Ayşe Demir',
+  '004,İpek Çağlayan Öztürk',
+  '005,Şükrü Güneş',
+  '005,Şükrü Güneş',
+  '006,Deniz Yılmaz',
+  '007,Işıl Doğan',
+].join('\r\n');
+
+test('organizer runs a raffle from login to CSV', async ({ page, context }) => {
+  const problems: string[] = [];
+  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  page.on('pageerror', (error) => problems.push(error.message));
+
+  await page.goto('/');
+  await review(page, 'landing');
+  await page.getByRole('main').getByRole('link', { name: 'Giriş yap' }).click();
+  await page.getByLabel('Kullanıcı adı').fill(E2E_USER);
+  await page.getByLabel('Şifre').fill(E2E_PASSWORD);
+  await review(page, 'login');
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+
+  await page.getByRole('button', { name: 'Yeni çekiliş' }).click();
+  await page.getByLabel('Çekiliş adı').fill('Kış Buluşması');
+  await page.getByRole('button', { name: 'Çekilişi oluştur' }).click();
+
+  await page.getByText('CSV dosyası', { exact: true }).first().click();
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'liste.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+  await page.locator('form:visible').getByRole('button', { name: 'Önizle' }).click();
+  await expect(page.getByText('7 katılımcı eklenecek')).toBeVisible();
+  await expect(page.getByText('1 tekrar, 0 hata')).toBeVisible();
+  await page.getByRole('button', { name: 'Katılımcıları ekle' }).click();
+  await expect(page.getByText('7 kayıtlı')).toBeVisible();
+
+  // Two people without an ID share a name: must be resolved before locking.
+  await page.getByText('Metin yapıştır', { exact: true }).click();
+  await page.getByLabel('Katılımcı adları').fill('Can Arı\n\n  Can   Arı \n');
+  await page.locator('form:visible').getByRole('button', { name: 'Önizle' }).click();
+  await page.getByRole('button', { name: 'Katılımcıları ekle' }).click();
+  await expect(page.getByText('9 kayıtlı')).toBeVisible();
+  await review(page, 'setup-participants');
+  await page.getByRole('button', { name: 'Farklı kişiler: Can Arı' }).first().click();
+  await expect(page.getByText('Adı netleştirin')).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Ödüllere geç' }).click();
+  for (const [name, count] of [
+    ['Mekanik klavye', '1'],
+    ['Kitap seti', '2'],
+  ]) {
+    await page.getByLabel('Ödül adı').fill(name!);
+    await page.getByLabel('Kazanan sayısı').fill(count!);
+    await page.getByRole('button', { name: 'Ödül ekle' }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: name! })).toBeVisible();
+  }
+  await review(page, 'setup-prizes');
+  await page.getByRole('link', { name: 'Son kontrole geç' }).click();
+  await review(page, 'setup-review');
+  await page.getByRole('button', { name: 'Listeyi kilitle' }).click();
+  await page.getByRole('link', { name: 'Çekiliş ekranına geç' }).click();
+
+  const popup = context.waitForEvent('page');
+  await page.getByRole('button', { name: 'Sunum ekranını aç' }).click();
+  const projector = await popup;
+  await expect(projector.getByText('Mekanik klavye')).toBeVisible();
+  await review(projector, 'presentation-idle');
+  await review(page, 'draw-idle');
+
+  const drawButton = page.locator('.btn-draw');
+  const response = page.waitForResponse((r) => r.url().endsWith('/draw'));
+  await drawButton.dblclick();
+  const first = (await (await response).json()) as { winners: { name: string }[] };
+  const winner = first.winners[0]!.name;
+  await expect(page.locator('p.winner')).toHaveText(winner, { timeout: 15_000 });
+  await expect(projector.locator('p.winner')).toHaveText(winner, { timeout: 15_000 });
+  await review(page, 'draw-result');
+  await review(projector, 'presentation-result');
+
+  await page.reload();
+  await expect(page.getByText(winner).first()).toBeVisible();
+
+  // Second prize: both winners at once, animation skipped.
+  const eventId = page.url().match(/etkinlik\/([^/]+)/)![1]!;
+  await drawAll(page);
+  const results = await page.evaluate<Results, string>(
+    async (id) => (await fetch(`/api/events/${id}/results`)).json(),
+    eventId,
+  );
+  const ids = results.winners.map((w) => w.participantId);
+  expect(ids).toHaveLength(3);
+  expect(new Set(ids).size).toBe(3);
+  expect(results.winners[0]!.name).toBe(winner);
+
+  await page.getByRole('button', { name: 'Çekilişi tamamla' }).click();
+  await expect(page).toHaveURL(/sonuclar/);
+  await expect(page.getByRole('row')).toHaveCount(4);
+  await review(page, 'results');
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'CSV indir' }).click();
+  const text = await readFile(await (await download).path(), 'utf8');
+  expect(text).toContain(`1;Mekanik klavye;${winner};`);
+  expect(text.trim().split('\r\n')).toHaveLength(4);
+
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /Kış Buluşması/ })).toBeVisible();
+  await review(page, 'home');
+  expect(problems).toEqual([]);
+});
+
+/** Draws one by one until the finish button appears. */
+async function drawAll(page: Page) {
+  const finish = page.getByRole('button', { name: 'Çekilişi tamamla' });
+  const start = page.getByRole('button', { name: 'Çekilişi başlat' });
+  for (let i = 0; i < 5 && !(await finish.isVisible()); i++) {
+    const next = page.getByRole('button', { name: 'Sıradaki çekiliş' });
+    await expect(async () => {
+      if (await next.isVisible()) await next.click();
+      await expect(start).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await expect(async () => {
+      await start.click({ timeout: 500 });
+      await expect(start).toBeHidden({ timeout: 500 });
+    }).toPass();
+    await page.getByRole('button', { name: 'Animasyonu geç' }).click();
+    await expect(page.locator('p.winner')).toBeVisible();
+  }
+  await expect(finish).toBeVisible();
+}
+
+test('reduced motion shows a calm state and the projector rejects a bad link', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/presentation/00000000-0000-4000-8000-000000000000#t=yanlis');
+  await expect(page.getByRole('heading', { name: 'Sunum bağlantısı geçersiz' })).toBeVisible();
+  await context.close();
+});
