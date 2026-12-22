@@ -151,8 +151,11 @@ it('writes a CSV that cannot run formulas', () => {
   });
   expect(winnersCsv([winner('Işıl Çağ', '007')])).toBe(
     '\uFEFFSıra;Ödül;Kazanan;Katılımcı No;Çekiliş Zamanı\r\n' +
-      '1;"Kitap; ""imzalı""";Işıl Çağ;007;23.12.2026 14:05:09\r\n',
+      '1;"Kitap; ""imzalı""";Işıl Çağ;"=""007""";23.12.2026 14:05:09\r\n',
   );
+  // Only digits get the form that keeps them as text in Excel.
+  for (const id of ['=007', '007+1', '1"&A1&"', 'TEST-1'])
+    expect(winnersCsv([winner('Işıl Çağ', id)])).not.toContain('"=');
   for (const evil of ['=1+1', '+1', '-1', '@SUM(A1)', '\tx', '  =1+1', '\u00a0=1'])
     expect(winnersCsv([winner(evil, evil)])).toContain(`;'${evil};'${evil};`);
   expect(winnersCsv([winner('\r=1')])).toContain(`;"'\r=1";`);

@@ -11,6 +11,7 @@
 - Adding or editing a participant with a number that is already used says whose it is
 - CSV import prefers the "Öğrenci No" column to a "No" or "ID" column, drops the numbering of a pasted list, and refuses
   names with a number inside and numbers that Excel has turned into 1,52E+11
+- Student numbers in the results CSV stay text in spreadsheets, with their leading zeros
 - A database connection lost in the middle of a transaction no longer ends the API process
 - Migration 0003 closes gaps in the database guards: people and prizes cannot move to another event, a started event cannot
   go back to preparation, and results cannot be truncated

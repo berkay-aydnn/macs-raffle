@@ -18,16 +18,19 @@ function cell(value: string): string {
   return /[";\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
+/** Excel turns bare digits into a number: 152120191001 becomes 1,52E+11 and 007 becomes 7. */
+const digits = (value: string) => (/^\d+$/u.test(value) ? `"=""${value}"""` : cell(value));
+
 /** Semicolons and the BOM make Turkish Excel open the file correctly on double click. */
 export function winnersCsv(winners: Winner[]): string {
   const rows = winners.map((winner) => [
-    String(winner.sequenceNumber),
-    winner.prizeName,
-    winner.name,
-    winner.externalId ?? '',
-    istanbulTime.format(new Date(winner.drawnAt)),
+    cell(String(winner.sequenceNumber)),
+    cell(winner.prizeName),
+    cell(winner.name),
+    digits(winner.externalId ?? ''),
+    cell(istanbulTime.format(new Date(winner.drawnAt))),
   ]);
-  return `\uFEFF${[HEADER, ...rows].map((row) => `${row.map(cell).join(';')}\r\n`).join('')}`;
+  return `\uFEFF${[HEADER, ...rows].map((row) => `${row.join(';')}\r\n`).join('')}`;
 }
 
 /** Content-Disposition with an ASCII fallback and the RFC 5987 UTF-8 name. */

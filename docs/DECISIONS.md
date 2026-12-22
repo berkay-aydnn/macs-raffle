@@ -18,5 +18,6 @@
 | Ödülsüz çekiliş = "Kazanan" adlı tek ödül | Motor tek yol izler                                                                     | Ayrı akış                                                |
 | Tamamlama elle                            | Son kazanan sunumda görünmeden durum değişmez                                           | Otomatik                                                 |
 | CSV çıktısı `;` ve BOM                    | Türkçe Excel sütunları ve harfleri doğru açar                                           | `,`                                                      |
+| CSV'de öğrenci numarası `="…"`            | Excel uzun numarayı 1,52E+11 yazar, baştaki sıfırı siler                                | Düz sayı                                                 |
 | Pinia, XLSX, Redis yok                    | Somut ihtiyaç yok                                                                       |                                                          |
 | Test için gömülü PostgreSQL               | Konteyner gerekmez, gerçek kilit davranışı                                              | SQLite, mock                                             |
