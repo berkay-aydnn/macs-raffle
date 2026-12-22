@@ -20,6 +20,7 @@ const calm = ref(false);
 const reel = useTemplateRef<InstanceType<typeof NameReel>>('reel');
 const { count, run } = useCountdown();
 let gone = false;
+let steadyAt = 0;
 let finishWait = () => {};
 let timer = 0;
 
@@ -35,7 +36,9 @@ const wait = (ms: number) =>
   });
 
 async function draw(): Promise<void> {
-  if (running.value) return;
+  // A double click must not run through the closing screen.
+  if (running.value || performance.now() < steadyAt) return;
+  steadyAt = performance.now() + 500;
   if (done.value && state.value === 'result') {
     state.value = 'final';
     emit('reveal');

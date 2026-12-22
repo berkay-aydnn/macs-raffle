@@ -37,3 +37,15 @@ Farklı modelde tek kontrol (2026-12-22). Yüksek bulgu yok.
 | Düşük | Boşluklu yazılmış numara ayrı kişi sayılıyordu                        | Düzeltildi: rakam numaralar boşluksuz saklanır                          |
 
 Denenmedi: gerçek telefon, yazıcı, projeksiyon, salon ağı.
+
+## 1.3.0: kazananlar ekranı ve paneli
+
+Farklı modelde tek kontrol (2026-12-22).
+
+| Önem   | Bulgu                                                                                  | Sonuç                                                                                                            |
+| ------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Yüksek | Başka sekmede çekiliş sürerken reddedilen istek, adı panele duyurulmadan koyabiliyordu | Düzeltildi: bekleyen sonuç önce sahnede gösterilir                                                               |
+| Yüksek | Geç kalan sunum ekranı atladığı kazananı doğrudan panelde gösterir                     | Bilerek böyle: ad organizatör ekranında zaten açıklanmıştır                                                      |
+| Orta   | Kalabalık kapanış listesi ekrana sığmıyordu                                            | Düzeltildi: yazı satır sayısına göre küçülür, 16 kişiden sonra sütun eklenir; 64 kişiden sonra kaydırmak gerekir |
+| Orta   | Tamamlama sırasında biten oturum girişe yönlendirmiyordu                               | Düzeltildi                                                                                                       |
+| Düşük  | Demoda çift tıklama kapanışı atlıyordu                                                 | Düzeltildi                                                                                                       |

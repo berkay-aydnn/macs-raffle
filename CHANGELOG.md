@@ -2,7 +2,7 @@
 
 ## 1.3.0 - 2026-12-22
 
-- The raffle ends on the stage: "Kazananları göster" lists every winner on the operator and projector screens instead of
+- The raffle ends on the stage: "Kazananları göster" lists every winner, one per line, on the operator and projector screens instead of
   leaving for the admin pages
 - Winners so far, with their prizes, stand beside the stage; the club logo is at the top left
 - Prizes can be entered before anyone has registered; only locking still needs enough participants

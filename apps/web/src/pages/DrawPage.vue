@@ -151,11 +151,33 @@ function applyResults(data: ResultsResponse): boolean {
   return !finished.value;
 }
 
+/**
+ * Saved but not yet revealed, after a refresh or from another tab: put the winners on the stage and
+ * let the projector follow, so no name turns up in the list before it was announced.
+ */
+function showPending(data: ResultsResponse): void {
+  if (!data.pendingRequestId) return;
+  void postReveal(data.pendingRequestId);
+  if (finished.value) return;
+  batch.value = latestBatch(data.winners, data.pendingRequestId);
+  state.value = 'RESULT';
+  announce();
+  settle();
+}
+
+/** After a refused or lost request: show where the event really stands. */
+async function refresh(): Promise<void> {
+  const data = await api<ResultsResponse>(`${base}/results`);
+  applyResults(data);
+  showPending(data);
+}
+
 async function load(): Promise<void> {
   loadError.value = '';
   try {
     const data = await api<ResultsResponse>(`${base}/results`);
-    if (gone || !applyResults(data)) return;
+    if (gone) return;
+    if (!applyResults(data)) return showPending(data);
     const unfinished = pending.load();
     if (unfinished) {
       // Its winners stay out of the list until the answer to the same request reveals them.
@@ -164,14 +186,7 @@ async function load(): Promise<void> {
         winners.value = data.winners.filter((w) => !hidden.has(w));
       }
       await send(unfinished);
-    } else if (data.pendingRequestId) {
-      // Refreshed during the animation: the winners are saved, show them and let the projector follow.
-      batch.value = latestBatch(data.winners, data.pendingRequestId);
-      state.value = 'RESULT';
-      announce();
-      settle();
-      void postReveal(data.pendingRequestId);
-    }
+    } else showPending(data);
   } catch (error) {
     if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') return toLogin();
     loadError.value = error instanceof ApiError ? error.message : 'Etkinlik yüklenemedi.';
@@ -233,8 +248,9 @@ async function fail(error: unknown): Promise<void> {
   pending.clear();
   message.value = `${known!.message} Güncel durum yüklendi.`;
   try {
-    applyResults(await api<ResultsResponse>(`${base}/results`));
-  } catch {
+    await refresh();
+  } catch (cause) {
+    if (cause instanceof ApiError && cause.code === 'UNAUTHENTICATED') return toLogin();
     message.value = `${known!.message} Sayfayı yenileyin.`;
   }
 }
@@ -342,9 +358,10 @@ async function complete(): Promise<void> {
     if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') return toLogin();
     message.value = error instanceof ApiError ? error.message : 'Çekiliş tamamlanamadı.';
     try {
-      applyResults(await api<ResultsResponse>(`${base}/results`));
+      await refresh();
       if (finished.value) message.value = '';
-    } catch {
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.code === 'UNAUTHENTICATED') return toLogin();
       /* the message above already asks to try again */
     }
   } finally {
