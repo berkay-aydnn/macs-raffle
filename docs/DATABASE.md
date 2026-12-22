@@ -1,6 +1,8 @@
 # Veritabanı
 
 Kaynak: `apps/api/migrations/*.sql`. `npm run db:migrate` dosyaları sırayla, her birini kendi transaction'ında uygular.
+Yeni fonksiyonlar `CREATE OR REPLACE` ile yazılır: daha eski bir yedek geri yüklenince fonksiyon veritabanında kalır ve
+migration yeniden çalışır.
 
 | Tablo               | İçerik                                                                                                             |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------ |

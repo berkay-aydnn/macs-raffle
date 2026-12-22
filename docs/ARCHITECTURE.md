@@ -31,7 +31,8 @@ Tek transaction içinde:
 
 - `UNIQUE (event_id, participant_id)`: ikinci kez kazanma
 - Bileşik foreign key'ler: başka etkinliğin katılımcısı, ödülü
-- Trigger'lar: kilitli liste, ödül kapasitesi, silinemez sonuç ve kayıt
+- Trigger'lar: kilitli liste, ödül kapasitesi, silinemez sonuç ve kayıt; katılımcı ve ödül başka etkinliğe taşınamaz,
+  başlamış etkinlik hazırlığa dönemez
 
 ## Açıklama zamanı
 
