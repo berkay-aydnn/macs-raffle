@@ -21,6 +21,7 @@
 - Student numbers in the results CSV stay text in spreadsheets, with their leading zeros
 - Phones that scan the code before registration opens read that it is closed for now and can try again
 - Deleting or sorting something that changed in another tab loads the current state instead of repeating the error
+- The sample people box says that a raffle cannot be reopened after its first winner, so rehearse in a separate one
 - The site works on phones and computers whose browsers are a few years old (checked with Chromium 109)
 - A database connection lost in the middle of a transaction no longer ends the API process
 - Migration 0003 closes gaps in the database guards: people and prizes cannot move to another event, a started event cannot

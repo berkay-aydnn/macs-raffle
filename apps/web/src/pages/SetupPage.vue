@@ -220,7 +220,8 @@ async function deleteDraft() {
       >
         <h2>{{ locked ? 'Liste kilitli' : 'Son kontrol' }}</h2>
         <p v-if="locked">
-          Katılımcı listesi ve ödüller kilitlendi. Düzenlemek için kilidi açabilirsiniz.
+          Katılımcı listesi ve ödüller kilitlendi. İlk çekilişe kadar kilidi açıp
+          düzenleyebilirsiniz.
         </p>
         <dl class="summary">
           <div>

@@ -65,7 +65,10 @@ const remove = () =>
   <section class="samples prep-stack" aria-labelledby="samples-heading">
     <div>
       <h3 id="samples-heading">Deneme</h3>
-      <p class="muted">Prova için uydurma kişiler ekler. Gerçek çekilişten önce silin.</p>
+      <p class="muted">
+        Uydurma kişiler ekler. Provayı ayrı bir çekilişte yapın: ilk kazanan çekildikten sonra liste
+        ve QR kaydı yeniden açılamaz.
+      </p>
     </div>
     <p v-if="note" class="notice notice-success" role="status">{{ note }}</p>
     <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
