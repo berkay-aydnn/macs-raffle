@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /etkinlik/
+Disallow: /presentation/
+Disallow: /giris
+
+Sitemap: https://cekilis.macsclub.com.tr/sitemap.xml
