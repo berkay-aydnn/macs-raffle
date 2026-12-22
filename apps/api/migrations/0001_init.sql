@@ -139,7 +139,7 @@ BEGIN
     WHERE id = CASE WHEN TG_OP = 'DELETE' THEN OLD.event_id ELSE NEW.event_id END;
   IF current_status IS NOT NULL AND current_status <> 'DRAFT'
      AND NOT (TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'participants'
-              AND current_setting('raffle.retention', true) = 'on') THEN
+              AND coalesce(current_setting('raffle.retention', true), '') = 'on') THEN
     RAISE EXCEPTION 'event is locked' USING ERRCODE = 'integrity_constraint_violation';
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
